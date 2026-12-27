@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>みんなってなんにん？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const GLOW = [1, 4, 8];   /* ひかる くつの こ（10にんの うち 3にん） */
+const kid = (i, x, y) => [rabbit, cat, fox][i % 3](x, y, .3, 'happy', false);
+function classroom(show){
+  let s = '';
+  for (let i = 0; i < 10; i++){
+    const x = 95 + (i % 5) * 152, y = 110 + Math.floor(i / 5) * 160, g = GLOW.includes(i);
+    s += kid(i, x, y) + shoe(x - 16, y + 58, .7, g) + shoe(x + 22, y + 58, .7, g) + (show && g ? `<circle cx="${x}" cy="${y + 56}" r="44" fill="none" stroke="${RED}" stroke-width="5"/>` : '');
+  }
+  return panel(s);
+}
+const mama = (x, y, s, mood) => G(x, y, s, `<ellipse cx="0" cy="120" rx="58" ry="76" fill="#e58a2e"/><path d="M-38 80 h76 v96 h-76z" fill="#8e44ad"/>`) + fox(x, y, s, mood, false);
+EP.start({
+  newState: () => ({ guess: '', count: '' }),
+  scenes: {
+    title: () => frame(fox(200, 215, .85) + shoe(450, 290, 2.6, true) + shoe(590, 290, 2.6, true)),
+    o1: () => frame(fox(180, 215, .85, 'oh') + cat(520, 215, .8) + shoe(480, 345, 1.3, true) + shoe(560, 345, 1.3, true)),
+    o2: () => frame(fox(200, 240, .7) + mama(500, 200, .9, 'oh') + bubble(380, 70, 420, 80, 'みんな もってるんだよ！', 30), '#f7e7c6', '#c99a5a'),
+    rumor: () => scRumor('もってないのは きみ だけ！', 32),
+    q: () => scQ(),
+    count: () => classroom(false),
+    counted: () => classroom(true),
+    found: () => frame(crow(230, 250, 1.1, 'shy') + txt(560, 170, '10にんの うち', 40) + txt(560, 250, '3にん', 70)),
+    try: () => scTry([0, 1, 2, 3, 4].map(i => kid(i, 180 + i * 110, 210) + (i === 1 || i === 3 ? `<path d="M${180 + i * 110 + 26} 200 l18 -50" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>` : '')).join('') + txt(400, 330, 'てを あげて、かぞえる', 28)),
+    after: () => frame(sun(700, 70) + fox(250, 215, .9) + shoe(470, 300, 2.4) + shoe(600, 300, 2.4)),
+    think: () => frame(fox(190, 200, .95, 'oh') + shoe(420, 300, 2, true) + bigQ(610)),
+    real1: () => panel(chips(['みんな かってる', 'みんな つかってる'], 150, false) + txt(400, 300, 'ほんとう かな？', 44)),
+    real2: () => panel(txt(400, 150, '「みんな」', 60) + arrow(400, 180, 400, 230) + txt(400, 300, 'なんにんの うち、なんにん？', 40)),
+    end: () => frame(sun(700, 70) + fox(200, 215, .85) + cat(420, 225, .75) + crow(640, 300, .65))
+  },
+  screens: {
+    title: pg(0, 'title', ['「みんな」が なんにん なのか、かぞえて たしかめて みよう。'], 'o1', null, { title: '「みんな」って なんにん？', nextLabel: 'はじめる' }),
+    o1: pg(0, 'o1', ['きつねくんは、ねこさんの くつを みて、びっくり しました。あるくと、ぴかぴか ひかります。', '「いいなあ。ぼくも、ひかる くつが ほしいな」'], 'o2', 'title'),
+    o2: pg(0, 'o2', ['きつねくんは、おうちに かえって いいました。', '「ひかる くつ、かって！ みんな もってるんだよ！」'], 'rumor', 'o1'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが まどから かおを だしました。', '「そうだよ。みんな もってる。もって いないのは、きつねくん だけ だよ！」'], 'q', 'o2'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？ひかる くつは、ほんとうに みんな もって いるのかな？'], choices: pickTo('guess', 'count', [['みんな もって いると おもう', 'y'], ['みんな では ないと おもう', 'n'], ['わからない', 'u']]) }),
+    count: () => ({ ch: 1, scene: 'count', lines: ['つぎの ひ、クラスの ともだちの くつを かぞえて みました。クラスは 10にん です。', '？きいろく ひかる くつを はいて いるのは、なんにん？'], choices: pickTo('count', 'counted', [['3にん', '3'], ['5にん', '5'], ['10にん', '10']]) }),
+    counted: g => ({ ch: 1, scene: 'counted', lines: [g.count === '3' ? 'そうだね。いっしょに かぞえて みよう。' : 'いっしょに、もう いちど かぞえて みよう。', 'ひかる くつを はいて いるのは、10にんの うち 3にん でした。'], next: 'found' }),
+    found: pg(1, 'found', ['「みんな」では なく、3にん でした。3にんを みて、「みんな」と おもって しまったのです。', '「かぞえずに いって、ごめん」と、カラスさん。'], 'try', 'counted'),
+    try: pg(1, 'try', ['こんどは、クラスで かぞえて みよう。', '「みんな すきだ」と おもう ものを、ひとつ きめる。すきな ひとは、てを あげる。なんにん いるか、かぞえる。'], 'after', 'found'),
+    after: pg(1, 'after', ['きつねくんは、じぶんの くつを みました。', 'はしると はやい、おきにいりの あおい くつ です。'], 'think1', 'try'),
+    think1: pg(2, 'think', ['？ともだちが もって いる ものが ほしく なったら、どう する？', NOTE], 'think2', 'after'),
+    think2: pg(2, 'think', ['？「みんな」と いいたく なるのは、どんな とき かな？'], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['おとなも、「みんな かって います」「みんな つかって います」と いう ことばを、よく つかいます。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['「みんな」と きいたら、「なんにんの うち、なんにん？」と かぞえて みます。', 'かぞえると、ほんとうの ことが わかります。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「みんな」と きいたら、とまる。きく。かぞえて たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「『みんな』は数えてみると全員ではないことが多い」ことを体験してもらうための試作です。',
+    aims: ['「みんな」と聞いても、とまる・きく・たしかめる。', '数えることが確かめる方法になると知る。', '数人を見て「みんな」と感じてしまうことがあると知る。'],
+    prep: ['特別な道具は要りません。', '数えた人数を書く紙や黒板'],
+    steps: ['「みんな好きだと思うもの」を園児に1つ挙げてもらう（例：カレー、すべり台）。', '「好きな人は手を挙げて」と聞き、全員で数える。', 'クラスの人数と比べ、「みんなだったかな」と確かめる。', '別のものでもくり返す。'],
+    care: ['持ち物や家庭の買い物（持っている・持っていない）を数える対象にしないでください。持っていない子が目立ってしまいます。好きな食べ物や遊びなど、差が出ても困らないものを選びます。', '少数だった子に「どうして好きなの」と聞くと、少数の意見を大事にする流れになります。'],
+    map: [['「みんな もってるんだよ」', '一部の例を全体のように言うこと'], ['クラスで かぞえる', '実際の数や割合を確かめること'], ['カラスさんの「もって いないのは きみ だけ」', '同調をうながす言い方（流行、広告など）']],
+    questions: [['みんな もって いるのか', 'お話の中で確かめられる問い。数えて答えを示します。'], ['ほしく なったら どうするか', '正解のない問い。答えを1つにまとめないでください。'], ['「みんな」と いいたく なるのは どんな とき', '自分の気持ちをふり返る問い。園児の言葉で受け止めてください。']],
+    diffs: ['実際には、本当に全員がそうである場合もあります。「みんな」という言葉が必ず間違い、ということではありません。', '「10人のうち3人」のような割合の考え方は、数えて比べるところまでにとどめています。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。',
+    sources: []
+  }
+});
+</script></body></html>

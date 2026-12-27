@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あしたのてんきはわかるの</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const DAYS = 5;
+const tv = inner => `<g class="cut"><rect x="420" y="80" width="300" height="210" rx="16" fill="${INK}"/><rect x="438" y="98" width="264" height="174" rx="6" fill="#dff1f7"/><rect x="540" y="290" width="60" height="30" fill="${INK}"/></g>` + inner;
+const pack = (x, y, s = 1) => G(x, y, s, `<rect x="-44" y="-50" width="88" height="110" rx="24" fill="${RED}"/><rect x="-28" y="6" width="56" height="36" rx="8" fill="#f2a65a"/><path d="M-20 -50 q20 -34 40 0" stroke="${INK}" stroke-width="7" fill="none"/>`);
+const mark = (x, y, w, s = 1) => w === 'sun' ? sun(x, y, 20 * s) : cloud(x, y, .55 * s, '#8793a6') + `<path d="M${x - 14} ${y + 16} l-6 16 M${x + 6} ${y + 16} l-6 16" stroke="#4d86b8" stroke-width="5" stroke-linecap="round"/>`;
+function board(g){
+  let s = txt(120, 150, 'よほう', 28) + txt(120, 270, 'ほんとう', 28);
+  for (let i = 0; i < DAYS; i++){
+    const x = 260 + i * 100;
+    s += txt(x, 80, `${i + 1}`, 26) + (i < g.log.length ? mark(x, 140, 'sun') + mark(x, 260, g.log[i]) + txt(x, 335, g.log[i] === 'sun' ? 'あたり' : 'はずれ', 20, 'middle', g.log[i] === 'sun' ? INK : RED) : txt(x, 150, '・', 40) + txt(x, 270, '・', 40));
+  }
+  return panel(s);
+}
+EP.start({
+  newState: () => ({ log: [], guess: '' }),
+  debugStates: [['days', { log: ['sun', 'sun', 'rain', 'sun'] }]],
+  scenes: {
+    title: () => frame(rabbit(180, 215, .85) + pack(330, 300, .8) + tv(sun(570, 185, 44)), '#f7e7c6', '#c99a5a'),
+    o2: () => frame(rabbit(180, 215, .85) + pack(330, 300, .8) + tv(sun(520, 170, 30) + txt(610, 245, 'はれ でしょう', 30)), '#f7e7c6', '#c99a5a'),
+    rumor: () => scRumor('ぜったい はれだよ！'),
+    q: () => scQ(),
+    qa: () => frame(cat(210, 200, .95) + cloud(520, 250, 1) + bubble(550, 105, 470, 110, 'たぶん はれ。ぜったい では ない', 28)),
+    days: g => board(g),
+    found: () => frame(tv(sun(520, 170, 30) + txt(610, 245, 'でしょう', 36)) + crow(200, 260, 1, 'shy'), '#f7e7c6', '#c99a5a'),
+    try: () => scTry(`<g class="cut"><rect x="150" y="140" width="220" height="170" rx="10" fill="#dff1f7"/></g>` + txt(260, 185, 'あしたの よそう', 24) + mark(260, 250, 'sun', 1.4) + arrow(400, 225, 480, 225) + `<g class="cut"><rect x="510" y="140" width="220" height="170" rx="10" fill="#dff1f7"/></g>` + txt(620, 185, 'ほんとうの てんき', 24) + txt(620, 270, '？', 70)),
+    after: () => frame(sun(650, 90, 50) + rabbit(300, 215, .9) + pack(450, 290, .9)),
+    think: () => frame(rabbit(190, 200, .95, 'oh') + umbrella(420, 250, 1) + bigQ(600)),
+    real1: () => panel(cloud(180, 180, 1.2) + arrow(290, 180, 370, 180) + cat(450, 180, .6, 'happy', false) + arrow(530, 180, 610, 180) + txt(690, 195, 'たぶん', 40) + txt(400, 320, 'くもや かぜを しらべる', 30)),
+    real2: () => panel(chips(['ぜったい', 'たぶん'], 150, false) + txt(400, 300, '「でしょう」は たぶん', 40)),
+    end: () => frame(sun(650, 90, 50) + rabbit(250, 215, .85) + pack(390, 290, .8) + crow(560, 300, .6))
+  },
+  screens: {
+    title: pg(0, 'title', ['てんきよほうが どれくらい あたるか、みんなで たしかめて みよう。'], 'o1', null, { title: 'あしたの てんきは わかるの？', nextLabel: 'はじめる' }),
+    o1: pg(0, 'title', ['あしたは、たのしみな えんそく。うさぎさんは、リュックに おべんとうばこを いれました。', '「あした、はれるかな」'], 'o2', 'title'),
+    o2: pg(0, 'o2', ['テレビの てんきよほうは、こう いって います。', '「あしたは、はれ でしょう」'], 'rumor', 'o1'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「やったね！ あしたは ぜったい はれだよ。かさ なんて いらない、いらない！」'], 'q', 'o2'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？あしたは、ぜったいに はれるのかな？'], choices: pickTo('guess', 'qa', [['ぜったい はれると おもう', 'y'], ['はれない ことも あると おもう', 'n'], ['わからない', 'u']]) }),
+    qa: pg(1, 'qa', ['そらを しらべて いる ねこさんに、きいて みました。', '「くもの うごきを みて、たぶん はれ だと おもったんだ。でも、ぜったい では ないよ」', 'よほうが どれくらい あたるか、5かい ためして みよう。'], () => { EP.S.g.log = []; go('days'); }, null, { nextLabel: 'ためして みる' }),
+    days: g => {
+      const n = g.log.length, last = g.log[n - 1];
+      const lines = n === 0 ? ['よほうは、まいにち「はれ でしょう」。ほんとうの てんきは、どう なる かな。'] : [`${n}にちめ。よほうは「はれ でしょう」。ほんとうの てんきは、${last === 'sun' ? 'はれ でした。よほうは あたりました。' : 'あめ でした。よほうは はずれました。'}`];
+      if (n < DAYS) return { ch: 1, scene: 'days', lines, choices: [{ label: n === 0 ? 'さいしょの ひを みる' : 'つぎの ひを みる', act: () => { g.log.push(Math.random() < .75 ? 'sun' : 'rain'); render(); } }] };
+      const miss = g.log.filter(x => x === 'rain').length;
+      lines.push(miss === 0 ? '5かい とも あたりました。でも、はずれる ひも あります。もう いちど ためすと、わかります。' : `5かいの うち、あたったのは ${DAYS - miss}かい。はずれたのは ${miss}かい でした。`);
+      return { ch: 1, scene: 'days', lines, choices: [{ label: 'もう いちど ためす', act: () => { g.log = []; render(); } }, { label: 'つぎへ すすむ', act: () => go('found') }] };
+    },
+    found: pg(1, 'found', ['てんきよほうは、よく あたります。でも、「ぜったい」では ありません。', '「でしょう を、ぜったい に かえて いって ごめん」と、カラスさん。'], 'try'),
+    try: pg(1, 'try', ['こんどは、みんなで てんきを よそう しよう。', 'あしたの てんきを よそう して、かみに かく。つぎの ひ、あたったか たしかめる。なんにちか つづける。'], 'after', 'found'),
+    after: pg(1, 'after', ['えんそくの あさ。そらは、きれいな あおぞら でした。', '「よほう、あたったね！」うさぎさんは、げんきに でかけました。'], 'think1', 'try'),
+    think1: pg(2, 'think', ['？「たぶん はれ」の とき、かさは もって いく？ どうして？', NOTE], 'think2', 'after'),
+    think2: pg(2, 'think', ['？「ぜったい」と「たぶん」は、どう ちがう？'], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['ほんとうの てんきよほうも、くもや かぜを しらべて、「たぶん こう なる」と しらせて います。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['あしたの ことを ぴったり あてるのは、とても むずかしい こと です。', 'だから、てんきよほうは「はれ でしょう」と いいます。「ぜったい はれ」とは いいません。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「ぜったい」と きいたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「予報は『たぶん』であって『ぜったい』ではない」ことを体験してもらうための試作です。株の回の「あしたのことは だれにも わからない」とつながります。',
+    aims: ['「ぜったい」と聞いたら、とまる・きく・たしかめる。', '「たぶん」と「ぜったい」の違いを知る。', '人から人へ伝わるうちに、「でしょう」が「ぜったい」に変わることがあると知る。'],
+    prep: ['カレンダーや表（予想と本当の天気を並べて書けるもの）', '晴れ・くもり・雨のマーク（シールや絵）'],
+    steps: ['帰りの会で、「あしたの天気はどうなるかな」と予想し、マークを貼る。', '次の日の朝、本当の天気のマークを貼り、当たったか確かめる。', '1〜2週間続け、当たった日と外れた日を数える。', 'テレビなどの予報と比べてみてもよいでしょう。'],
+    care: ['予想が外れた子を間違い扱いしないでください。「あしたのことは難しい」が要点です。', '天気予報が信用できない、という結論にしないでください。「よく当たるが、絶対ではない」です。'],
+    map: [['「あしたは、はれ でしょう」', '天気予報（確率を含む予測）'], ['そらを しらべて いる ねこさん', '気象予報士、気象庁'], ['カラスさんの「ぜったい はれだよ」', '予測を断定に言い換えて広める情報']],
+    questions: [['あしたは ぜったいに はれるのか', 'お話の中で確かめられる問い。答えを示します。画面の天気は毎回変わります。'], ['「たぶん はれ」の とき、かさを もって いくか', '正解のない問い。答えを1つにまとめないでください。'], ['「ぜったい」と「たぶん」の ちがい', '言葉の意味を出し合う問い。園児の言葉で受け止めてください。']],
+    diffs: ['画面では、予報が当たる割合をおよそ4回に3回としています。これは作り話の数で、実際の予報の当たる割合とは違います。', '降水確率（何パーセント）の考え方は扱っていません。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。園で使う前に、気象庁が公開している子ども向け資料と照らし合わせることを想定しています。',
+    sources: []
+  }
+});
+</script></body></html>

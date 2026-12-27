@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>つぎはあたる？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const balls = (x, y, r = 20) => { let s = ''; for (let i = 0; i < 10; i++) s += ball(x + (i % 5) * (r * 2.4), y + Math.floor(i / 5) * (r * 2.4), r, i === 0 ? RED : PAPER); return s; };
+const lantern = x => `<path d="M${x} 0 v34" stroke="${INK}" stroke-width="3"/><ellipse cx="${x}" cy="56" rx="22" ry="26" fill="${RED}"/><rect x="${x - 12}" y="30" width="24" height="8" fill="${INK}"/><rect x="${x - 12}" y="76" width="24" height="8" fill="${INK}"/>`;
+const fest = inner => frame([90, 250, 550, 710].map(lantern).join('') + inner, '#2b2d42', '#5c677d');
+EP.start({
+  newState: () => ({ coins: 2, last: '', won: false, guess: '' }),
+  debugStates: [['draw', { last: 'miss', coins: 1 }], ['draw', { last: 'hit', coins: 0, won: true }]],
+  scenes: {
+    title: () => fest(cat(180, 225, .8) + lotbox(480, 250, 1.2) + rabbit(680, 240, .6)),
+    o1: () => fest(lotbox(200, 250, 1) + `<g class="cut"><rect x="360" y="140" width="330" height="170" rx="16" fill="#dff1f7"/></g>` + balls(420, 200, 24) + txt(525, 130, 'はこの なか', 28, 'middle', PAPER)),
+    o2: () => fest(cat(180, 225, .8, 'sad') + lotbox(480, 250, 1.2) + ball(480, 110, 30, PAPER)),
+    rumor: () => scRumor('つぎは ぜったい あたる！', 34),
+    q: () => scQ(),
+    qa: () => fest(rabbit(210, 215, .9) + `<g class="cut"><rect x="400" y="170" width="330" height="150" rx="16" fill="#dff1f7"/></g>` + balls(460, 215, 24) + bubble(560, 90, 420, 90, 'なかみは いつも おなじ', 30)),
+    draw: g => fest(cat(170, 225, .8, g.last === 'hit' ? 'happy' : g.last === 'miss' ? 'sad' : 'oh') + lotbox(470, 250, 1.2) + (g.last ? ball(470, 110, 32, g.last === 'hit' ? RED : PAPER) + txt(640, 125, g.last === 'hit' ? 'あたり' : 'はずれ', 40, 'middle', PAPER) : '')),
+    found: () => fest(`<g class="cut"><rect x="120" y="130" width="330" height="170" rx="16" fill="#dff1f7"/></g>` + balls(180, 180, 24) + crow(620, 280, .9, 'shy')),
+    try: () => scTry(lotbox(220, 240, .9) + balls(400, 200, 22) + txt(510, 320, 'ひいたら もどす', 28)),
+    after: () => fest(cat(250, 225, .85) + G(560, 250, 1, `<ellipse cx="0" cy="0" rx="80" ry="60" fill="#c99a5a"/><ellipse cx="0" cy="-10" rx="80" ry="50" fill="${PAPER}"/><path d="M-110 -60 l60 40 M110 -60 l-60 40" stroke="#8a5a34" stroke-width="10" stroke-linecap="round"/>`)),
+    think: () => frame(cat(190, 200, .95, 'oh') + coin(420, 310, 28) + bigQ(600)),
+    real1: () => panel(lotbox(200, 200, .9) + G(520, 200, .8, `<rect x="-70" y="-120" width="140" height="240" rx="20" fill="${INK}"/><rect x="-56" y="-100" width="112" height="190" rx="6" fill="#dff1f7"/>${star(0, -10, 40)}`) + txt(400, 345, 'くじも ガチャも おなじ', 30)),
+    real2: () => panel(txt(400, 150, '「つぎこそ」', 54) + txt(400, 260, 'なんかい まで と、さきに きめる', 34)),
+    end: () => fest(cat(200, 225, .8) + lotbox(460, 250, 1) + crow(680, 300, .6))
+  },
+  screens: {
+    title: pg(0, 'title', ['くじの はこの なかみを、みんなで たしかめて みよう。'], 'o1', null, { title: 'つぎは あたる？', nextLabel: 'はじめる' }),
+    o1: pg(0, 'o1', ['おまつりの よる。ねこさんは、くじびきの おみせを みつけました。', 'はこの なかには、あたりの あかい たまが 1こ。はずれの しろい たまが 9こ はいって います。'], 'o2', 'title'),
+    o2: pg(0, 'o2', ['ねこさんは、コインを 1まい だして、くじを ひきました。', 'しろい たま。はずれ です。ひいた たまは、はこに もどします。'], 'rumor', 'o1'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「おしい！ はずれが でた から、つぎは ぜったい あたるよ。もう いっかい！」'], 'q', 'o2'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？はずれの あとは、ほんとうに あたりやすく なるのかな？'], choices: pickTo('guess', 'qa', [['あたりやすく なると おもう', 'y'], ['かわらないと おもう', 'n'], ['わからない', 'u']]) }),
+    qa: pg(1, 'qa', ['おみせの うさぎさんに きいて みました。', '「ひいた たまは、はこに もどすよ。だから、なかみは いつも おなじ。あかが ひとつ、しろが ここのつ だよ」', 'ねこさんの コインは、あと 2まい。ためして みよう。'], () => { const g = EP.S.g; g.coins = 2; g.last = ''; g.won = false; go('draw'); }, null, { nextLabel: 'ためして みる' }),
+    draw: g => {
+      const lines = g.last === 'hit' ? ['あかい たま。あたり です！', 'でも、はずれの あと だから あたった わけ では ありません。たまたま です。']
+        : g.last === 'miss' ? ['しろい たま。はずれ です。たまを はこに もどします。', '「つぎこそ ぜったい あたるよ！」と、カラスさん。'] : ['はこの なかは、あかが 1こ、しろが 9こ。'];
+      if (g.won || g.coins === 0) return { ch: 1, scene: 'draw', hud: hudBox('のこりの コイン', coinsHtml(g.coins)), lines: g.coins === 0 && !g.won ? lines.slice(0, 1).concat('コインは、なくなりました。') : lines, next: 'found' };
+      return { ch: 1, scene: 'draw', hud: hudBox('のこりの コイン', coinsHtml(g.coins)), lines: lines.concat('？どう する？'),
+        choices: [{ label: 'もう いっかい ひく', act: () => { g.coins--; if (Math.random() < .1) { g.last = 'hit'; g.won = true; } else g.last = 'miss'; render(); } }, { label: 'ここで やめる', act: () => go('found') }] };
+    },
+    found: pg(1, 'found', ['はこの なかみは、なんかい ひいても おなじ でした。はずれた あとも、あたりやすくは なりません。', '「つぎは ぜったい って、たしかめずに いって ごめん」と、カラスさん。'], 'try'),
+    try: pg(1, 'try', ['こんどは、ほんものの はこで やって みよう。', 'あかい たまを 1こ、しろい たまを 9こ いれる。ひいたら もどす。なんかいめで あたるか、かぞえる。'], 'after', 'found'),
+    after: pg(1, 'after', ['ねこさんは、おまつりを みて まわりました。', 'たいこの おとが、どん、どん。よぞらには、ちょうちんが ゆれて います。'], 'think1', 'try'),
+    think1: pg(2, 'think', ['？コインが あと 1まい。くじを ひく？ ほかの ことに つかう？ どうして？', NOTE], 'think2', 'after'),
+    think2: pg(2, 'think', ['？「つぎは ぜったい あたる」と いわれたら、どう する？'], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['ほんとうの くじや、ゲームの「ガチャ」も にて います。', 'はずれが つづいても、つぎが あたりやすく なるとは かぎりません。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['「つぎこそ」と おもうと、やめにくく なります。', 'だから、「なんかい まで」と、ひく まえに きめて おきます。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「つぎは ぜったい」と きいたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「外れが続いても、次に当たりやすくなるわけではない」ことを体験してもらうための試作です。くじを勧めるものではありません。',
+    aims: ['「次は絶対当たる」と聞いても、とまる・きく・たしかめる。', '箱の中身が同じなら、何回引いても当たりやすさは同じだと知る。', '何回までと、先に決めておく。'],
+    prep: ['中が見えない箱', '赤い玉1個と白い玉9個（色の違う積み木や紙玉でもかまいません）', '引いた結果を書く紙'],
+    steps: ['箱に入れる前に、玉を全部見せて数える（赤1、白9）。', '園児が1個引き、色を確かめたら、必ず箱に戻す。', '外れが続いたところで、「次は当たりやすくなったかな」と聞き、箱の中をもう一度見せる。', '当たるまでに何回かかったかを数える。数回くり返すと、毎回違うことが分かります。'],
+    care: ['景品は付けないでください。当たり外れそのものを見る体験です。', '当たった子をほめる、外れた子を残念がる、という扱いにしないでください。', '家庭でのゲーム課金や宝くじには触れないでください。'],
+    map: [['くじびきの はこ', 'くじ、ゲームのガチャなど、確率で結果が決まる仕組み'], ['ひいた たまを もどす', '毎回の当たる確率が変わらないこと'], ['カラスさんの「つぎは ぜったい あたる」', '外れが続くと次は当たると思い込むこと']],
+    questions: [['はずれの あとは あたりやすく なるのか', 'お話の中で確かめられる問い。答えを示します。画面の結果は毎回変わります。'], ['あと 1まいの コインを どう つかうか', '正解のない問い。答えを1つにまとめないでください。'], ['「つぎは ぜったい あたる」と いわれたら', '「とまって確かめる」を確かめる問い。具体的な行動は園児の言葉で受け止めてください。']],
+    diffs: ['引いた玉を戻さないくじ（商店街の福引など）では、外れが出るほど当たりやすくなります。お話は「戻す」場合に限っています。', 'ゲームのガチャには、一定回数で必ず当たる仕組みを持つものもあります。そのため「かぎりません」としています。', '当たる確率が表示より低く感じられる、といった話は扱っていません。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。園で使う前に、消費者庁が公開しているオンラインゲームの課金に関する注意喚起などと照らし合わせることを想定しています。',
+    sources: []
+  }
+});
+</script></body></html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>とまる・きく・たしかめる</title>
-<meta name="description" content="年長児向けの学習ゲームの試作集。お話を見て、実物で確かめ、みんなで考える12回。">
+<meta name="description" content="年長児向けの学習ゲームの試作集。お話を見て、実物で確かめ、みんなで考える20回。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@ h2{font-family:var(--display);font-weight:400;font-size:26px;margin:36px 0 12px}
   <p class="lead">年長児向けの学習ゲームの試作集です。画面でお話を見て、実物で確かめ、最後にみんなで考えます。1回およそ10分、先生が大きな画面に映して進めます。</p>
   <div class="tools"><a href="print/index.html">いんさつ する どうぐ</a></div>
 
-  <h2>おはなし（12回）</h2>
+  <h2>おはなし（20回）</h2>
   <ul class="grid" id="grid"></ul>
 
   <h2>先生へ</h2>
@@ -57,16 +57,24 @@ const C = { お金: '#f6b81a', 環境: '#3a9d6e', 食べもの: '#e58a2e', 情�
 const EPS = [
   ['kabu', 'お金', 'くまさんの パンやさんと おうえんカード', '「かぶ」って なあに？ おみせを おうえん すると、コインは どう なる？'],
   ['tameru', 'お金', 'いま つかう？ ためる？', '「いまだけ！」と いわれたら、どう する？'],
+  ['okane', 'お金', 'おかねは どこから くるの？', 'かべの きかい から、おかねは いくらでも でる？'],
+  ['kuji', 'お金', 'つぎは あたる？', 'はずれの あとは、あたりやすく なる？'],
   ['sakana', '環境', 'さかなは どこへ いったの？', 'さかなが たかく なった わけを、うみで たしかめる。'],
   ['gomi', '環境', 'ごみは どこへ いくの？', 'ごみばこに いれたら、ごみは きえる？'],
+  ['mizu', '環境', 'みずは どこから くるの？', 'じゃぐちを ひねれば、みずは いくらでも でる？'],
   ['yasai', '食べもの', 'やさいは どうして たかいの？', 'にんじんの ねだんと、てんきの かんけい。'],
   ['kyuri', '食べもの', 'まがった きゅうりは どこへ いくの？', 'かたちが ちがうと、あじも ちがう？'],
+  ['gohan', '食べもの', 'ごはんは どこから くるの？', 'ごはんは、きかいで すぐ つくれる？'],
   ['dengon', '情報', 'うわさは どうして かわるの？', '「みんなが いってる」は、ほんとう？'],
   ['shashin', '情報', 'この しゃしんは ほんとう？', 'いちぶ だけ みると、どう みえる？'],
   ['ichiban', '情報', '「いちばん」って だれが きめたの？', '「にほんいち おいしい」と かいて あったら？'],
+  ['minna', '情報', '「みんな」って なんにん？', '「みんな もってる」は、ほんとう？'],
+  ['yohou', '情報', 'あしたの てんきは わかるの？', '「ぜったい はれ」と「たぶん はれ」は、どう ちがう？'],
+  ['robot', '情報', 'きかいの こたえは ぜんぶ ただしい？', 'ロボットが いった ことは、ほんとう？'],
   ['himitsu', 'スマホ', 'みせた ものは けせる？', 'いちど みせた ものは、なかった ことに できる？'],
   ['douga', 'スマホ', 'どうがは どうして やめられないの？', '「あと ひとつ だけ」で、おわれる？'],
-  ['tsumiki', 'なかよく', 'どうして けんかに なるの？', 'たりない つみきと、うわさ。どう する？']
+  ['tsumiki', 'なかよく', 'どうして けんかに なるの？', 'たりない つみきと、うわさ。どう する？'],
+  ['kotoba', 'なかよく', 'ことばが ちがうと こわい？', 'わからない ことばを はなす ともだち。こわい ひと？']
 ];
 document.getElementById('grid').innerHTML = EPS.map(([dir, f, t, d]) => `<li><a href="${dir}/index.html" style="--c:${C[f]}"><span class="f">${f}</span><span class="t">${t}</span><span class="d">${d}</span></a></li>`).join('');
 </script>
