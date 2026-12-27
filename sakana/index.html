@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>さかなはどこへいったの</title>
+<meta name="claude:search" content="年長の園児に、海の温度と魚と値段のつながりを伝える、絵本とゲームを組み合わせた学習教材の試作。うわさを聞いたあと、漁師のねこの船で海を探し、海を温めて魚が引っ越す様子を確かめる。貼り絵風の絵と大きなひらがなの文で、先生が操作してクラス全員で遊ぶ。環境教育、情報リテラシー、うわさを鵜呑みにしない練習。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 貼り絵（画用紙の切り抜き）の世界。色画用紙の面と、ずらした濃い影で形を見せる。一画面、上から 絵・持ちもの・文・ボタン。 */
+:root{
+  color-scheme: light;
+  --sky:#bfe0e6;        /* 背景の水色の画用紙 */
+  --paper:#fffaf0;      /* 文を載せる白い紙 */
+  --ink:#1f2a44;        /* 文字と輪郭の紺 */
+  --coin:#f6b81a;       /* コインとボタンの黄 */
+  --shop:#e4572e;       /* 船と店の朱 */
+  --cold:#a9d3ee;       /* つめたい海 */
+  --warm:#f7c59f;       /* あたたかい海 */
+  --shade:rgba(31,42,68,.18);
+  --display:'Yusei Magic','Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
+  --body:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic','Meiryo',sans-serif;
+  --fs:clamp(20px,2.9vw,40px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font-family:var(--body);font-weight:700;font-size:var(--fs);
+  display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+rt{font-size:.42em;font-weight:500}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em;padding:.35em 16px;font-size:.5em;background:var(--ink);color:var(--paper)}
+.chapters{display:flex;gap:.3em;flex-wrap:wrap;margin:0;padding:0;list-style:none;flex:1}
+.chapters li{padding:.15em .7em;border-radius:99px;opacity:.55}
+.chapters li[aria-current="step"]{background:var(--coin);color:var(--ink);opacity:1}
+.bar button,.bar a{background:transparent;border:2px solid var(--paper);border-radius:99px;padding:.15em .8em;color:var(--paper);text-decoration:none}
+.bar button:hover,.bar a:hover{background:var(--paper);color:var(--ink)}
+
+.stage{min-height:0;display:flex;flex-direction:column;gap:.35em;padding:.4em 16px .5em;max-width:1500px;width:100%;margin:0 auto}
+.scene{flex:1 1 0;min-height:90px;display:flex;justify-content:center}
+.scene svg{height:100%;width:100%;max-width:100%}
+.cut{filter:drop-shadow(0 4px 0 var(--shade))}
+svg text{font-family:var(--display);fill:var(--ink)}
+
+.hud{display:flex;flex-wrap:wrap;gap:.4em;font-size:.6em}
+.hud>div{background:var(--paper);border-radius:.6em;padding:.3em .7em;box-shadow:0 4px 0 var(--shade);display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.hud .lbl{font-weight:900}
+.drum{display:inline-block;width:.85em;height:1.15em;border-radius:.16em;background:var(--shop);border:.13em solid #a2391a;box-shadow:0 .12em 0 var(--shade);vertical-align:middle;margin-right:.14em;position:relative}
+.drum::after{content:"";position:absolute;left:0;right:0;top:38%;height:22%;background:var(--paper)}
+
+.text{background:var(--paper);border-radius:.6em;padding:.45em .9em;box-shadow:0 5px 0 var(--shade);line-height:1.75}
+.text h1{font-family:var(--display);font-weight:400;font-size:1.5em;line-height:1.5;margin:0;text-wrap:balance}
+.text p{margin:0}
+.text p.say{font-family:var(--display);font-weight:400;color:#a2391a}
+.text p.ask{font-family:var(--display);font-weight:400;font-size:1.12em}
+.text p.small{font-size:.7em;font-weight:500}
+
+.acts{display:flex;flex-wrap:wrap;gap:.5em;justify-content:flex-end;align-items:center}
+.acts .sp{flex:1}
+.btn{border:none;border-radius:.6em;padding:.35em 1.1em;font-family:var(--display);background:var(--coin);box-shadow:0 6px 0 #c98a00;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a00}
+.btn.choice{background:var(--paper);box-shadow:0 6px 0 var(--shade);border:4px solid var(--ink);flex:1 1 9em}
+.btn.back{background:transparent;box-shadow:none;border:3px solid var(--ink);font-size:.7em}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+
+dialog{font-family:var(--body);font-weight:500;font-size:16px;line-height:1.8;color:var(--ink);background:var(--paper);border:none;border-radius:14px;max-width:min(760px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px 28px}
+dialog::backdrop{background:rgba(31,42,68,.6)}
+dialog h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0 0 8px}
+dialog h3{font-size:17px;font-weight:900;margin:20px 0 4px;border-left:6px solid var(--coin);padding-left:8px}
+dialog p,dialog ul{margin:4px 0}
+dialog ul{padding-left:1.3em}
+dialog a{color:#1f5fa8;overflow-wrap:anywhere}
+dialog .tw{overflow-x:auto}
+dialog table{border-collapse:collapse;width:100%;font-size:15px}
+dialog th,dialog td{border:1px solid #cfc6b0;padding:4px 8px;text-align:left;vertical-align:top}
+dialog th{background:#f1e8d2}
+dialog .close{position:sticky;top:0;float:right;background:var(--ink);color:var(--paper);border:none;border-radius:99px;padding:4px 16px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="bar">
+  <ol class="chapters" id="chapters">
+    <li>おはなし</li><li>たしかめよう</li><li>かんがえよう</li><li>ほんとうの せかい</li>
+  </ol>
+  <button type="button" id="speak">よんで もらう</button>
+  <button type="button" id="restart">さいしょから</button>
+  <a href="../index.html">もくじ</a>
+  <button type="button" id="openGuide">先生へ</button>
+</header>
+
+<main class="stage">
+  <div class="scene" id="scene"></div>
+  <div class="hud" id="hud" hidden></div>
+  <div class="text" id="text" aria-live="polite"></div>
+  <div class="acts" id="acts"></div>
+</main>
+
+<dialog id="guide">
+  <button type="button" class="close" id="closeGuide">とじる</button>
+  <h2>先生へ（進め方と監修のためのメモ）</h2>
+  <p>年長児に、「海の温度が変わると魚のいる場所が変わり、値段にもつながる」ことを体験してもらうための試作です。</p>
+
+  <h3>ねらい</h3>
+  <ul>
+    <li>「ぜんぶ いなくなった」と聞いても、とまる・きく・たしかめる。</li>
+    <li>魚は消えたのではなく、すむ場所を変えたと知る。</li>
+    <li>遠くまでとりに行くと手間がかかり、値段が上がることを知る。</li>
+    <li>物事のわけは1つではないと知る。</li>
+  </ul>
+
+  <h3>進め方（約10分）</h3>
+  <ul>
+    <li>大きな画面に映し、先生が操作します。文は先生が読むか、「よんで もらう」を押します（端末によっては音声が出ません）。</li>
+    <li>選ぶ場面では、手を挙げてもらってクラスで1つに決めます。</li>
+    <li>海をさがす場面は、近くから順にさがしても、いきなり遠くへ行ってもかまいません。</li>
+    <li>キーボードの → で次へ、← で前へ進めます。</li>
+  </ul>
+
+  <h3>お話と本来の内容の対応</h3>
+  <div class="tw"><table>
+    <tr><th>お話の中</th><th>本来の内容</th></tr>
+    <tr><td>あおい さかな（つめたい海がすき）</td><td>サンマ、スルメイカなど、近年とれにくくなった魚</td></tr>
+    <tr><td>あかい さかな（あたたかい海がすき）</td><td>ブリなど、これまでより北でとれるようになった魚</td></tr>
+    <tr><td>なつを あつく すると海があたたまる</td><td>日本近海の海面水温の上昇</td></tr>
+    <tr><td>遠くの海へ行くと ねんりょうがたくさんいる</td><td>漁場が遠くなることによる費用の増加</td></tr>
+    <tr><td>カラスさんの「ぜんぶ いなくなったよ」</td><td>一部だけを見て言い切る情報</td></tr>
+  </table></div>
+
+  <h3>問いの種類</h3>
+  <div class="tw"><table>
+    <tr><th>場面</th><th>扱い</th></tr>
+    <tr><td>あおい さかなは ぜんぶ いなくなったのか</td><td>お話の中で確かめられる問い。答えを示します。</td></tr>
+    <tr><td>さかなの ねだんは どうなるか</td><td>お話の中の数（とれた数、ねんりょう）から考える問い。答えを示します。</td></tr>
+    <tr><td>りょうしさんは どうするか</td><td>正解のない問い。答えを1つにまとめないでください。</td></tr>
+    <tr><td>あかい さかなを たべてみるか</td><td>正解のない問い。出た意見をそのまま受け止めてください。</td></tr>
+  </table></div>
+
+  <h3>簡単にしたところ（実際との違い）</h3>
+  <ul>
+    <li>実際に魚がとれなくなるわけは、海の温度だけではありません。海流の変化、えさの量、魚そのものの数の減少など、魚の種類ごとに違います。お話の最後に「わけは ひとつでは ない」と伝えています。</li>
+    <li>実際には、すむ場所を変えるだけでなく、数そのものが減っている魚もあります。</li>
+    <li>魚の値段は、とれた量や燃料のほかにも、さまざまな事情で変わります。お話の中の「コイン2まい→4まい」は作り話の数です。</li>
+    <li>海があたたかくなる原因（地球温暖化の仕組み）は扱っていません。</li>
+  </ul>
+
+  <h3>出典について</h3>
+  <p>「ほんとうの せかい」の内容は、次の資料の記述に沿っています。作成時は検索で得た要旨をもとにしており、原文との一字一句の照合はしていません。園で使う前に、原文をご確認ください。</p>
+  <ul>
+    <li>水産庁「令和6年度 水産白書」特集 海洋環境の変化による水産業への影響と対応（サンマ・スルメイカの漁場が沖合に移ったこと、北海道でブリの漁獲量が増えたこと）<br><a href="https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html">https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html</a></li>
+    <li>気象庁「海面水温の長期変化傾向（日本近海）」（日本近海の海面水温が長い期間で上がっていること）<br><a href="https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html">https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html</a></li>
+  </ul>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- 文の整形：カタカナに自動でふりがなを付ける ---------- */
+const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const ruby = s => esc(s).replace(/[ァ-ヶ][ァ-ヶー]*/g, m => `<ruby>${m}<rt>${hira(m)}</rt></ruby>`);
+
+/* ---------- 絵の部品（貼り絵ふう） ---------- */
+const INK = '#1f2a44', BLUE = '#1f5fa8', RED = '#d6453d', COLD = '#a9d3ee', WARM = '#f7c59f';
+function bear(x, y, s, mood){
+  const mouth = mood === 'oh' ? 'M-7 28 a7 8 0 1 0 14 0 a7 8 0 1 0 -14 0' : 'M-14 24 Q0 40 14 24';
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <ellipse cx="0" cy="125" rx="72" ry="80" fill="#a9713f"/>
+    <path d="M-45 80 h90 v110 h-90z" fill="#fffaf0"/>
+    <circle cx="-48" cy="-48" r="23" fill="#a9713f"/><circle cx="48" cy="-48" r="23" fill="#a9713f"/>
+    <circle cx="-48" cy="-48" r="11" fill="#e8c9a0"/><circle cx="48" cy="-48" r="11" fill="#e8c9a0"/>
+    <circle cx="0" cy="0" r="66" fill="#a9713f"/>
+    <ellipse cx="0" cy="20" rx="31" ry="24" fill="#e8c9a0"/>
+    <ellipse cx="0" cy="8" rx="10" ry="7" fill="${INK}"/>
+    <circle cx="-24" cy="-10" r="6.5" fill="${INK}"/><circle cx="24" cy="-10" r="6.5" fill="${INK}"/>
+    <path d="${mouth}" fill="${mood === 'oh' ? INK : 'none'}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-36 -58 h72 v-30 h-72z" fill="#fffaf0"/><circle cx="-26" cy="-92" r="20" fill="#fffaf0"/><circle cx="0" cy="-100" r="24" fill="#fffaf0"/><circle cx="26" cy="-92" r="20" fill="#fffaf0"/>
+  </g>`;
+}
+function cat(x, y, s, mood, body = true){
+  const mouth = mood === 'sad' ? 'M-12 32 Q0 22 12 32' : mood === 'oh' ? 'M-6 28 a6 7 0 1 0 12 0 a6 7 0 1 0 -12 0' : 'M-14 22 Q-7 34 0 22 Q7 34 14 22';
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    ${body ? `<ellipse cx="0" cy="120" rx="62" ry="76" fill="#f2a65a"/><path d="M-40 78 h80 v100 h-80z" fill="#3f7fae"/>` : ''}
+    <path d="M-60 -22 l8 -58 l44 34z M60 -22 l-8 -58 l-44 34z" fill="#f2a65a"/>
+    <circle cx="0" cy="0" r="62" fill="#f2a65a"/>
+    <path d="M-60 -34 q60 -22 120 0 l-3 -20 q-57 -22 -114 0z" fill="#fffaf0"/>
+    <circle cx="-22" cy="-4" r="6.5" fill="${INK}"/><circle cx="22" cy="-4" r="6.5" fill="${INK}"/>
+    <path d="M-6 10 h12 l-6 8z" fill="#d6453d"/>
+    <path d="${mouth}" fill="${mood === 'oh' ? INK : 'none'}" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M-34 14 l-34 -6 M-34 22 l-34 8 M34 14 l34 -6 M34 22 l34 8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    ${mood === 'sad' ? `<path d="M-34 -22 l16 6 M34 -22 l-16 6" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>` : ''}
+  </g>`;
+}
+function crow(x, y, s, mood){
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <path d="M-50 10 l-55 -5 l40 35z" fill="#16182a"/>
+    <ellipse cx="0" cy="10" rx="58" ry="46" fill="#2b2d42"/>
+    <ellipse cx="-10" cy="16" rx="36" ry="24" fill="#16182a"/>
+    <circle cx="42" cy="-40" r="31" fill="#2b2d42"/>
+    <path d="M68 -50 l42 12 l-42 10z" fill="#f6b81a"/>
+    <circle cx="50" cy="-48" r="9" fill="#fffaf0"/><circle cx="${mood === 'shy' ? 48 : 53}" cy="${mood === 'shy' ? -45 : -48}" r="4" fill="${INK}"/>
+    <path d="M-10 54 v26 M14 54 v26" stroke="#f6b81a" stroke-width="6" stroke-linecap="round"/>
+    ${mood === 'shy' ? `<path d="M8 -82 q-10 16 0 22 q10 -6 0 -22z" fill="#7cc4e8"/>` : ''}
+  </g>`;
+}
+function fish(x, y, s = 1, color = BLUE, flip = false){
+  return `<g transform="translate(${x},${y}) scale(${flip ? -s : s},${s})"><path d="M-26 0 l-26 -17 v34z" fill="${color}"/><ellipse rx="34" ry="17" fill="${color}"/><path d="M-4 -16 l10 -12 l10 13z" fill="${color}"/><circle cx="18" cy="-4" r="5" fill="#fffaf0"/><circle cx="19.5" cy="-4" r="2.4" fill="${INK}"/></g>`;
+}
+function coin(x, y, r = 20){
+  return `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#f6b81a" stroke="#c98a00" stroke-width="${r * .22}"/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="none" stroke="#c98a00" stroke-width="${r * .14}"/></g>`;
+}
+function drum(x, y, s = 1){
+  return `<g transform="translate(${x},${y}) scale(${s})"><rect x="-17" y="-24" width="34" height="48" rx="6" fill="#e4572e" stroke="#a2391a" stroke-width="5"/><rect x="-17" y="-6" width="34" height="11" fill="#fffaf0"/></g>`;
+}
+function tag(x, y, n){
+  const w = 44 + n * 34;
+  let c = ''; for (let i = 0; i < n; i++) c += coin(x - w / 2 + 40 + i * 34, y, 14);
+  return `<g class="cut"><path d="M${x - w / 2} ${y - 30} h${w} v60 h${-w} l-22 -30z" fill="#fffaf0"/></g>${c}`;
+}
+function fishShop(x, y, s = 1){
+  let stripes = '';
+  for (let i = 0; i < 6; i++) stripes += `<path d="M${-150 + i * 50} -70 h50 v38 q-25 24 -50 0z" fill="${i % 2 ? '#fffaf0' : '#3f7fae'}"/>`;
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <rect x="-140" y="-60" width="280" height="200" fill="#f3d9a4"/>
+    <rect x="-150" y="-128" width="300" height="60" rx="8" fill="#1f5fa8"/>
+    <text x="0" y="-84" text-anchor="middle" font-size="40" style="fill:#fffaf0">さかなや</text>
+    ${stripes}
+    <rect x="-120" y="20" width="240" height="80" rx="6" fill="#dff1f7" stroke="#1f5fa8" stroke-width="7"/>
+    ${fish(-62, 60, .8)}${fish(40, 60, .8)}
+  </g>`;
+}
+function boat(x, y, s = 1, mood = 'happy'){
+  return `<g transform="translate(${x},${y}) scale(${s})">${cat(-28, -52, .42, mood, false)}<g class="cut">
+    <path d="M36 -70 v70" stroke="${INK}" stroke-width="6"/><path d="M39 -70 h34 l-10 12 l10 12 h-34z" fill="#f6b81a"/>
+    <path d="M-78 -8 h156 l-24 40 h-108z" fill="#e4572e"/><path d="M-78 -8 h156 l-5 9 h-146z" fill="#fffaf0"/></g></g>`;
+}
+function bubble(x, y, w, h, txt, size = 34){
+  return `<g class="cut"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2.4}" fill="#fffaf0"/></g><text x="${x}" y="${y + size * .36}" text-anchor="middle" font-size="${size}">${txt}</text>`;
+}
+function arrow(x1, y1, x2, y2, color = INK){
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 20;
+  const p = t => `${x2 - h * Math.cos(a + t)},${y2 - h * Math.sin(a + t)}`;
+  return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${color}" stroke-width="9" stroke-linecap="round"/><path d="M${p(.5)} L${x2} ${y2} L${p(-.5)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function sun(x, y, r = 38){
+  return `<g class="cut"><circle cx="${x}" cy="${y}" r="${r}" fill="#f6b81a"/>${[0,1,2,3,4,5,6,7].map(i => `<path d="M${x + (r + 12) * Math.cos(i * .785)} ${y + (r + 12) * Math.sin(i * .785)} L${x + (r + 30) * Math.cos(i * .785)} ${y + (r + 30) * Math.sin(i * .785)}" stroke="#f6b81a" stroke-width="9" stroke-linecap="round"/>`).join('')}</g>`;
+}
+function frame(inner, sky = '#d9eef2'){
+  return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <rect width="800" height="400" rx="22" fill="${sky}"/>
+    <ellipse cx="400" cy="430" rx="560" ry="130" fill="#8ccf9f"/>
+    ${inner}</svg>`;
+}
+function panel(inner){
+  return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <rect width="800" height="400" rx="22" fill="#e8e2f3"/><g class="cut"><rect x="40" y="30" width="720" height="340" rx="20" fill="#fffaf0"/></g>${inner}</svg>`;
+}
+
+/* 海の絵。海は3つ（ちかく・まんなか・とおく）、左はしが みなと。 */
+const ZX = [90, 330, 565, 800], ZC = [210, 447, 682], ZNAME = ['ちかくの うみ', 'まんなかの うみ', 'とおくの うみ'];
+const school = (cx, n, color, flip) => { let s = ''; const pos = [[-50, 200], [30, 215], [-20, 255], [55, 270], [-60, 300], [10, 315]]; for (let i = 0; i < n; i++) s += fish(cx + pos[i][0], pos[i][1], .62, color, flip); return s; };
+function seaFrame(inner, zones){
+  return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <defs><clipPath id="rc"><rect width="800" height="400" rx="22"/></clipPath></defs>
+    <g clip-path="url(#rc)"><rect width="800" height="400" fill="#d9eef2"/>${zones}
+    <rect x="0" y="118" width="90" height="282" fill="#b98a5a"/><rect x="0" y="104" width="104" height="18" fill="#8a5a34"/>
+    <text x="45" y="96" text-anchor="middle" font-size="22">みなと</text>
+    ${[0, 1, 2].map(i => `<text x="${ZC[i]}" y="40" text-anchor="middle" font-size="26">${['ちかく', 'まんなか', 'とおく'][i]}</text>`).join('')}
+    ${inner}</g></svg>`;
+}
+function seaCut(w, extra = ''){
+  const warm = [[0, 0, 0], [1, 0, 0], [1, 1, 0]][w];
+  let z = '';
+  for (let i = 0; i < 3; i++) z += `<rect x="${ZX[i]}" y="140" width="${ZX[i + 1] - ZX[i]}" height="260" fill="${warm[i] ? WARM : COLD}"/><text x="${ZC[i]}" y="382" text-anchor="middle" font-size="26">${warm[i] ? 'あたたかい' : 'つめたい'}</text>`;
+  z += `<path d="M330 140 v260 M565 140 v260" stroke="#fffaf0" stroke-width="4" stroke-dasharray="6 12"/>`;
+  return seaFrame(sun(735, 62, 22 + w * 8) + boat(ZC[w], 128, .8, w ? 'oh' : 'happy') + school(ZC[w], 6, BLUE, w > 0) + (w === 2 ? school(ZC[0], 3, RED, false) : '') + extra, z);
+}
+function seaSearch(g){
+  let z = `<rect x="90" y="140" width="710" height="260" fill="#3f7fae"/>`;
+  for (let r = 0; r < 3; r++) z += `<path d="M90 ${180 + r * 75} q30 -16 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#5f9ac4" stroke-width="6"/>`;
+  let inner = '';
+  for (let i = 0; i < 3; i++){
+    if (g.visited[i]){
+      inner += `<g class="cut"><circle cx="${ZC[i]}" cy="265" r="92" fill="#dff1f7"/></g>`;
+      inner += i === 0 ? fish(ZC[0] - 25, 240, .75, RED) + fish(ZC[0] + 20, 295, .75, RED) : i === 1 ? fish(ZC[1], 265, .8, BLUE, true) : fish(ZC[2] - 35, 225, .62, BLUE, true) + fish(ZC[2] + 30, 245, .62, BLUE, true) + fish(ZC[2] - 20, 275, .62, BLUE, true) + fish(ZC[2] + 40, 300, .62, BLUE, true) + fish(ZC[2] - 30, 320, .62, BLUE, true);
+    } else inner += `<text x="${ZC[i]}" y="300" text-anchor="middle" font-size="110" style="fill:#fffaf0">？</text>`;
+  }
+  return seaFrame(inner + boat(g.at < 0 ? 150 : ZC[g.at], 128, .8, g.at === 2 ? 'happy' : 'oh'), z);
+}
+
+const SCENES = {
+  title: () => seaCut(0, crow(45, 78, .34)),
+  s1: () => frame(fishShop(540, 190, 1) + tag(330, 120, 4) + bear(150, 215, .85, 'oh')),
+  s2: () => frame(`<ellipse cx="570" cy="330" rx="230" ry="62" fill="${COLD}"/>` + boat(570, 300, 1.25, 'sad') + cat(200, 190, .95, 'sad')),
+  rumor: () => frame(crow(230, 240, 1.2) + bubble(540, 105, 470, 110, 'ぜんぶ いなく なったよ！', 36)),
+  q1: () => frame(crow(210, 240, 1.05) + `<text x="560" y="250" text-anchor="middle" font-size="210">？</text>`),
+  q1a: () => frame(crow(230, 240, 1.2, 'shy') + bubble(540, 105, 470, 110, 'ちかく しか みて ない……', 34)),
+  search: () => seaSearch(S.g),
+  found: () => seaCut(2, crow(45, 78, .34, 'shy')),
+  why: () => frame(fish(290, 250, 3.2, BLUE) + bubble(560, 100, 400, 100, 'つめたい うみが すき', 32), COLD),
+  warm: () => seaCut(S.g.warm),
+  catch: () => panel(
+    `<path d="M400 50 v300" stroke="#cfc6b0" stroke-width="4" stroke-dasharray="6 12"/>` +
+    `<text x="220" y="92" text-anchor="middle" font-size="40">むかし</text><text x="580" y="92" text-anchor="middle" font-size="40">ことし</text>` +
+    `<text x="90" y="170" font-size="24">ねんりょう</text>` + drum(250, 160, 1) +
+    `<text x="90" y="270" font-size="24">とれた さかな</text>` + [0,1,2,3,4,5].map(i => fish(105 + (i % 3) * 82, 310 + Math.floor(i / 3) * 36, .5)).join('') +
+    `<text x="450" y="170" font-size="24">ねんりょう</text>` + drum(610, 160, 1) + drum(656, 160, 1) + drum(702, 160, 1) +
+    `<text x="450" y="270" font-size="24">とれた さかな</text>` + [0,1,2,3].map(i => fish(465 + (i % 3) * 82, 310 + Math.floor(i / 3) * 36, .5)).join('')),
+  price: () => frame(fishShop(540, 190, 1) + tag(330, 120, 4) + bear(150, 215, .85, 'happy')),
+  think: () => frame(`<ellipse cx="560" cy="320" rx="250" ry="70" fill="${COLD}"/>` + cat(180, 190, .95, 'oh') + fish(470, 310, 1.1, RED) + fish(660, 320, 1.1, BLUE, true) + `<text x="565" y="200" text-anchor="middle" font-size="150">？</text>`),
+  real1: () => panel(`<rect x="80" y="230" width="640" height="110" rx="16" fill="${WARM}"/><path d="M80 250 q40 -20 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" fill="none" stroke="#fffaf0" stroke-width="6"/>` +
+    `<g class="cut"><rect x="372" y="60" width="56" height="230" rx="28" fill="#fffaf0" stroke="${INK}" stroke-width="6"/><circle cx="400" cy="290" r="44" fill="${RED}" stroke="${INK}" stroke-width="6"/><rect x="386" y="120" width="28" height="170" rx="14" fill="${RED}"/></g>` +
+    arrow(480, 200, 480, 100, RED) + `<text x="150" y="150" font-size="36">うみの おんど</text>` + fish(180, 300, .8) + fish(620, 300, .8, RED, true)),
+  real2: () => panel(fish(150, 130, 1.3, BLUE) + `<text x="150" y="200" text-anchor="middle" font-size="32">さんま・いか</text>` + arrow(300, 140, 440, 140) + `<text x="590" y="155" text-anchor="middle" font-size="40">とおくの うみへ</text>` +
+    fish(150, 270, 1.3, RED) + `<text x="150" y="340" text-anchor="middle" font-size="32">ぶり</text>` + arrow(300, 280, 440, 280) + `<text x="590" y="295" text-anchor="middle" font-size="40">きたの うみへ</text>`),
+  real3: () => panel(['うみの おんど', 'うみの ながれ', 'さかなの えさ', 'ふねの ねんりょう'].map((t, i) => `<rect x="${i % 2 ? 440 : 90}" y="${i < 2 ? 70 : 250}" width="270" height="80" rx="40" fill="${[WARM, COLD, '#cfe8c5', '#f6d98a'][i]}"/><text x="${(i % 2 ? 440 : 90) + 135}" y="${(i < 2 ? 70 : 250) + 52}" text-anchor="middle" font-size="30">${t}</text>`).join('') + `<text x="400" y="222" text-anchor="middle" font-size="40">わけは ひとつじゃ ない</text>`),
+  end: () => seaCut(1, crow(45, 78, .34))
+};
+
+/* ---------- 状態 ---------- */
+const FUEL = [1, 2, 3];
+const newGame = () => ({ visited: [false, false, false], at: -1, fuel: 0, warm: 0, guess: '', guess2: '' });
+let S = { screen: 'title', g: newGame() };
+
+/* ---------- 画面の定義 ----------
+   lines: 文（先頭の記号 「 はせりふ、？ は問いかけ、※ は小さな注） */
+const SCREENS = {
+  title: { ch: 0, scene: 'title', title: 'さかなは どこへ いったの？', lines: ['おさかなが たかく なった わけを、みんなで たしかめて みよう。'], next: 's1', nextLabel: 'はじめる' },
+  s1: { ch: 0, scene: 's1', lines: ['パンやの くまさんは、さかなやさんで びっくり しました。', '「あれ？ きょねんは コイン2まい だったのに、ことしは 4まい。どうして たかいの？」'], prev: 'title', next: 's2' },
+  s2: { ch: 0, scene: 's2', lines: ['りょうしの ねこさんが いいました。', '「いつもの ちかくの うみで、あおい さかなが とれなく なったんだ」'], prev: 's1', next: 'rumor' },
+  rumor: { ch: 0, scene: 'rumor', lines: ['そこへ、カラスさんが とんで きました。', '「しってる？ うみの あおい さかなは、もう ぜんぶ いなく なったんだよ！」'], prev: 's2', next: 'q1' },
+
+  q1: () => ({ ch: 1, scene: 'q1', lines: ['とまって、かんがえよう。', '？あおい さかなは、ほんとうに ぜんぶ いなく なったのかな？'],
+    choices: [['いなく なったと おもう', 'gone'], ['どこかに いると おもう', 'some'], ['わからない', 'unk']].map(([label, v]) => ({ label, act: () => { S.g.guess = v; go('q1a'); } })) }),
+  q1a: { ch: 1, scene: 'q1a', lines: ['カラスさんに きいて みました。', '「うみを ぜんぶ みたの？」「えっ…… ちかくの うみ しか みて ない」', 'ねこさんの ふねに のって、たしかめに いこう。'], next: () => { S.g = Object.assign(newGame(), { guess: S.g.guess }); go('search'); }, nextLabel: 'ふねに のる' },
+
+  search: () => ({ ch: 1, scene: 'search', hud: true, lines: ['うみの なかは、うえ からは みえません。とおくへ いく ほど、ふねの ねんりょうを たくさん つかいます。', '？どこの うみを さがす？'],
+    choices: [0, 1, 2].filter(i => !S.g.visited[i]).map(i => ({ label: ZNAME[i], act: () => { const g = S.g; g.visited[i] = true; g.at = i; g.fuel += FUEL[i]; go('look'); } })) }),
+  look: () => {
+    const z = S.g.at;
+    const found = [
+      'あおい さかなは いません。かわりに、みた ことの ない あかい さかなが いました。',
+      'あおい さかなは、1ぴき だけ いました。',
+      'いました！ あおい さかなが たくさん います。'][z];
+    return { ch: 1, scene: 'search', hud: true, lines: [`${ZNAME[z]}に つきました。ねんりょうを ${FUEL[z]}こ つかいました。`, found], next: z === 2 ? 'found' : 'search', nextLabel: z === 2 ? 'つぎへ' : 'ほかの うみを さがす' };
+  },
+  found: () => ({ ch: 1, scene: 'found', lines: [S.g.guess === 'gone' ? 'たしかめて みたら、ちがいました。あおい さかなは、いなく なって いません。' : 'あおい さかなは、いなく なって いません でした。', 'とおくの うみに ひっこして いたのです。', '「ごめん。ちかくの うみ しか みて いなかった」と、カラスさん。'], next: 'why' }),
+  why: { ch: 1, scene: 'why', lines: ['でも、どうして ひっこしたの でしょう。', 'あおい さかなは、つめたい うみが すき です。なつの あつさを かえて、たしかめて みよう。'], prev: 'found', next: () => { S.g.warm = 0; go('warm'); } },
+  warm: () => {
+    const w = S.g.warm;
+    const lines = [
+      ['むかしの なつ。ちかくの うみも つめたくて、あおい さかなが たくさん います。'],
+      ['なつが あつく なると、ちかくの うみが あたたかく なりました。', 'あおい さかなは、つめたい うみへ うごきます。'],
+      ['もっと あつく なると、あおい さかなは とおくの うみへ ひっこしました。', 'ちかくの うみには、あたたかい うみが すきな あかい さかなが やって きました。']][w];
+    const choices = w < 2
+      ? [{ label: w === 0 ? 'なつを あつく する' : 'もっと あつく する', act: () => { S.g.warm++; render(); } }]
+      : [{ label: 'もう いちど やって みる', act: () => { S.g.warm = 0; render(); } }, { label: 'つぎへ すすむ', act: () => go('catch') }];
+    return { ch: 1, scene: 'warm', lines, choices };
+  },
+  catch: () => ({ ch: 1, scene: 'catch', lines: ['むかしは、ちかくの うみで 6ぴき とれました。ねんりょうは 1こ。', 'ことしは、とおくの うみ まで いきます。ねんりょうは 3こ。さかなを とる じかんが みじかく なって、とれたのは 4ひき。', '？さかなの ねだんは、どう なると おもう？'],
+    choices: [['たかく なる', 'up'], ['やすく なる', 'down'], ['かわらない', 'same']].map(([label, v]) => ({ label, act: () => { S.g.guess2 = v; go('price'); } })) }),
+  price: () => ({ ch: 1, scene: 'price', lines: [S.g.guess2 === 'up' ? 'そうだね。たしかめて みよう。' : 'たしかめて みよう。', 'ねんりょうが たくさん いります。とれる さかなは すくなく なりました。だから、さかな 1ぴきの ねだんは たかく なります。', 'くまさんが みた「コイン4まい」には、こう いう わけが ありました。'], next: 'think1' }),
+
+  think1: { ch: 2, scene: 'think', lines: ['？さかなが ひっこしたら、りょうしの ねこさんは どう する？', 'とおく まで とりに いく？ あたらしく きた あかい さかなを とる？ ほかの やりかたは ある かな？', '※こたえは ひとつ では ありません。'], next: 'think2' },
+  think2: { ch: 2, scene: 'think', lines: ['？みた ことの ない あかい さかなが おみせに ならんだら、たべて みる？', '※こたえは ひとつ では ありません。'], prev: 'think1', next: 'real1' },
+
+  real1: { ch: 3, scene: 'real1', lines: ['ほんとうの うみでも、にた ことが おきて います。', 'にほんの まわりの うみは、むかし より あたたかく なって います。'], prev: 'think2', next: 'real2' },
+  real2: { ch: 3, scene: 'real2', lines: ['さんまや するめいかは、とれる ばしょが とおく なって、とれにくく なりました。', 'あたたかい うみが すきな ぶりは、きたの うみでも たくさん とれる ように なりました。'], prev: 'real1', next: 'real3' },
+  real3: { ch: 3, scene: 'real3', lines: ['でも、さかなが とれない わけは、ひとつ では ありません。', 'うみの ながれが かわった こと、さかなの えさが へった こと なども かんけい します。うみが あたたかく なったのは、わけの ひとつ です。'], prev: 'real2', next: 'end' },
+  end: { ch: 3, scene: 'end', title: 'おしまい', lines: ['「ぜんぶ」「ぜったい」と きいたら、とまる。きく。たしかめる。'], prev: 'real3', next: () => { S = { screen: 'title', g: newGame() }; render(); }, nextLabel: 'さいしょに もどる' }
+};
+
+/* ---------- 描画 ---------- */
+const $ = id => document.getElementById(id);
+function hudHtml(){
+  const g = S.g;
+  const seen = [0, 1, 2].filter(i => g.visited[i]).map(i => ZNAME[i].replace('の うみ', '')).join('・') || 'まだ';
+  return `<div><span class="lbl">つかった ねんりょう</span><span>${'<span class="drum"></span>'.repeat(g.fuel)} ${g.fuel}こ</span></div>
+    <div><span class="lbl">さがした うみ</span><span>${seen}</span></div>`;
+}
+let current = null;
+function go(id){ S.screen = id; render(); }
+function run(t){ if (typeof t === 'function') t(); else if (t) go(t); }
+function render(){
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const def = SCREENS[S.screen] || SCREENS.title;
+  const sc = current = typeof def === 'function' ? def() : def;
+  $('scene').innerHTML = SCENES[sc.scene]();
+  $('hud').hidden = !sc.hud;
+  $('hud').innerHTML = sc.hud ? hudHtml() : '';
+  [...$('chapters').children].forEach((li, i) => i === sc.ch ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'));
+  const lines = sc.lines.filter(Boolean);
+  $('text').innerHTML = (sc.title ? `<h1>${ruby(sc.title)}</h1>` : '') + lines.map(l => {
+    if (l[0] === '？') return `<p class="ask">${ruby(l.slice(1))}</p>`;
+    if (l[0] === '※') return `<p class="small">${ruby(l.slice(1))}</p>`;
+    return `<p class="${l[0] === '「' ? 'say' : ''}">${ruby(l)}</p>`;
+  }).join('');
+  const acts = $('acts'); acts.innerHTML = '';
+  const add = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = ruby(label); b.addEventListener('click', fn); acts.appendChild(b); return b; };
+  if (sc.prev) add('まえへ', 'back', () => run(sc.prev));
+  if (sc.choices) sc.choices.forEach(c => add(c.label, 'choice', c.act));
+  else { const sp = document.createElement('span'); sp.className = 'sp'; acts.appendChild(sp); add(sc.nextLabel || 'つぎへ', 'next', () => run(sc.next)); }
+}
+
+/* ---------- 操作 ---------- */
+addEventListener('keydown', e => {
+  if ($('guide').open || !current) return;
+  if (e.key === 'ArrowRight' && !current.choices) { e.preventDefault(); run(current.next); }
+  if (e.key === 'ArrowLeft' && current.prev) { e.preventDefault(); run(current.prev); }
+});
+$('restart').addEventListener('click', () => { S = { screen: 'title', g: newGame() }; render(); });
+$('openGuide').addEventListener('click', () => $('guide').showModal());
+$('closeGuide').addEventListener('click', () => $('guide').close());
+if (!('speechSynthesis' in window)) $('speak').hidden = true;
+$('speak').addEventListener('click', () => {
+  try {
+    speechSynthesis.cancel();
+    const txt = [current.title || '', ...current.lines.filter(Boolean)].map(l => hira(l.replace(/^[？※]/, ''))).join('。').replace(/\s+/g, '');
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.rate = .85;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+});
+
+/* 新しい版が公開されても、進み具合を引き継ぐ */
+function start(d){ if (d && d.screen && SCREENS[d.screen] && d.g && Array.isArray(d.g.visited)) S = d; render(); }
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+</script>
+</body>
+</html>

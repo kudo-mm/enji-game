@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>みせたものはけせる？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const card = (x, y, s = 1) => G(x, y, s, `<rect x="-60" y="-80" width="120" height="160" rx="10" fill="${PAPER}" stroke="${GOLD}" stroke-width="8"/>`) + fox(x, y - 18 * s, .38 * s, 'happy', false) + `<path d="M${x - 34 * s} ${y + 46 * s} h${68 * s} M${x - 34 * s} ${y + 62 * s} h${44 * s}" stroke="${INK}" stroke-width="${5 * s}" stroke-linecap="round"/>`;
+const board = (x, y, withCard) => `<g class="cut"><rect x="${x - 170}" y="${y - 120}" width="340" height="220" rx="10" fill="#c99a5a"/><rect x="${x - 150}" y="${y - 100}" width="300" height="180" fill="#3a7d5c"/><rect x="${x - 14}" y="${y + 100}" width="28" height="90" fill="#8a5a34"/></g>` + (withCard ? card(x, y - 10, .95) : `<rect x="${x - 57}" y="${y - 86}" width="114" height="152" rx="10" fill="none" stroke="${PAPER}" stroke-width="4" stroke-dasharray="8 10"/>`);
+function glass(w){
+  const water = w === 0 ? '#dff1f7' : w === 1 ? '#dff1f7' : '#c8a3d8';
+  return G(400, 215, 1, `<path d="M-90 -120 h180 l-18 240 h-144z" fill="${PAPER}" stroke="${INK}" stroke-width="6"/><path d="M-82 -70 h164 l-13 182 h-138z" fill="${water}"/>
+    ${w === 1 ? `<path d="M0 -60 q-40 30 -10 70 q30 30 -20 60 M0 -60 q40 40 20 80 q-10 30 30 50" stroke="#8e44ad" stroke-width="12" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="0" cy="-60" r="16" fill="#8e44ad"/>` : ''}`)
+    + (w === 0 ? `<path d="M400 40 q-22 34 0 48 q22 -14 0 -48z" fill="#8e44ad"/>` + txt(560, 70, 'えのぐ', 30) : '');
+}
+EP.start({
+  newState: () => ({ w: 0, guess: '' }),
+  debugStates: [['water', { w: 1 }], ['water', { w: 2 }]],
+  scenes: {
+    title: () => frame(fox(170, 215, .85) + board(540, 190, true)),
+    s1: () => frame(fox(170, 215, .85) + card(340, 250, .9) + board(580, 190, false)),
+    rumor: () => scRumor('はがせば だいじょうぶ！', 34),
+    q: () => scQ(),
+    s2: () => frame(board(400, 170, true) + rabbit(110, 250, .6) + cat(230, 255, .6) + bear(590, 250, .55, 'happy', false) + G(710, 250, .6, `<ellipse cx="0" cy="120" rx="58" ry="76" fill="#5c677d"/><circle r="60" fill="#5c677d"/><text x="0" y="24" text-anchor="middle" font-size="70" style="fill:${PAPER}">？</text>`)),
+    s3: () => frame(board(400, 170, false) + fox(140, 240, .7, 'sad') + G(690, 250, .6, `<ellipse cx="0" cy="120" rx="58" ry="76" fill="#5c677d"/><circle r="60" fill="#5c677d"/><text x="0" y="24" text-anchor="middle" font-size="70" style="fill:${PAPER}">？</text>`) + card(600, 300, .5)),
+    water: g => panel(glass(g.w)),
+    found: () => frame(fox(180, 215, .85, 'sad') + card(400, 250, .9) + crow(650, 290, .8, 'shy')),
+    try: () => scTry(`<g transform="translate(0,110) scale(.55) translate(327,0)">${glass(0)}</g>`),
+    rule: () => panel(chips(['なまえ', 'おうち', 'しゃしん'], 130, false) + arrow(400, 190, 400, 250) + txt(400, 320, 'さきに おとなに きく', 44), '#fbe9b5'),
+    think: () => frame(fox(190, 200, .95, 'oh') + card(420, 280, .7) + bigQ(600)),
+    real1: () => panel(board(250, 180, true) + txt(590, 170, 'せかいじゅうの', 36) + txt(590, 225, 'ひとが みる', 36)),
+    real2: () => panel(`<g transform="translate(-150,10) scale(.8) translate(100,20)">${glass(2)}</g>` + txt(560, 180, 'なかった ことに', 36) + txt(560, 235, 'できない', 36)),
+    end: () => frame(fox(170, 215, .85) + card(360, 250, .9) + bear(560, 220, .75) + crow(710, 300, .55))
+  },
+  screens: {
+    title: pg(0, 'title', ['いちど みせた ものが どう なるか、みんなで たしかめて みよう。'], 's1', null, { title: 'みせた ものは けせる？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['きつねくんは、じぶんの かおの えと なまえを かいた カードを つくりました。', '「まちの けいじばんに はろうかな。みんなに みて ほしいな」'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「はっても だいじょうぶ。いやに なったら はがせば、なかった ことに なるよ」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？はがせば、ほんとうに なかった ことに なるのかな？'], choices: pickTo('guess', 's2', [['なると おもう', 'y'], ['ならないと おもう', 'n'], ['わからない', 'u']]) }),
+    s2: pg(1, 's2', ['きつねくんは、カードを はりました。', 'まちの みんなが みて いきます。しらない ひとも、みて いきました。'], 's3'),
+    s3: pg(1, 's3', ['きつねくんは、やっぱり はずかしく なって、カードを はがしました。', 'でも、みた ひとは おぼえて います。カードを かきうつして、もって かえった ひとも いました。'], () => { EP.S.g.w = 0; go('water'); }, 's2'),
+    water: g => {
+      if (g.w === 0) return { ch: 1, scene: 'water', lines: ['これと にた ことを、みずで たしかめて みよう。', 'コップの みずに、えのぐを 1てき おとします。'], choices: [{ label: 'えのぐを おとす', act: () => { g.w = 1; render(); } }] };
+      if (g.w === 1) return { ch: 1, scene: 'water', lines: ['えのぐは、みずの なかに ひろがって いきます。'], choices: [{ label: 'えのぐを とりだす', act: () => { g.w = 2; render(); } }] };
+      return { ch: 1, scene: 'water', lines: ['とりだせません。みずは、ぜんぶ いろが ついて しまいました。', 'いちど ひろがった えのぐは、もとに もどせないのです。'], next: 'found' };
+    },
+    found: pg(1, 'found', ['カードも おなじ です。いちど みせた ものは、なかった ことに できません。', '「たしかめずに だいじょうぶ って いって、ごめん」と、カラスさん。'], 'try'),
+    try: pg(1, 'try', ['こんどは、ほんものの みずと えのぐで やって みよう。', 'えのぐを 1てき おとす。ひろがるのを みる。もとに もどせるか ためす。'], 'rule', 'found'),
+    rule: pg(2, 'rule', ['だから、やくそく です。', 'なまえや おうちの ばしょ、しゃしんを、だれかに おしえたり みせたり する まえに、おうちの ひとや せんせいに きこう。'], 'think1', 'try'),
+    think1: pg(2, 'think', ['？きつねくんは、カードを はる まえに、どう すれば よかった かな？'], 'think2', 'rule'),
+    think2: pg(2, 'think', ['？みんなに みせて いい ものと、みせない ほうが いい もの。どんな ものが ある かな？', NOTE], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['インターネットは、せかいじゅうの ひとが みる、おおきな けいじばんの ような もの です。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['インターネットに いちど のせた ことばや しゃしんは、なかった ことに できません。', 'だから、のせる まえに、おとなと いっしょに かんがえます。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「あとで けせば だいじょうぶ」と きいたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「一度見せたものは取り消せない」ことを体験してもらうための試作です。この回だけは、安全のための約束（先に大人に聞く）を答えとして示します。',
+    aims: ['「あとで消せば大丈夫」と聞いても、とまる・きく・たしかめる。', '一度広がったものは元に戻せないと知る。', '名前、家の場所、写真を人に教えたり見せたりする前に、大人に聞く。'],
+    prep: ['透明なコップと水', '絵の具（または食紅）とスポイト', 'こぼれてもよいように、下に敷く物'],
+    steps: ['水の入ったコップを見せ、「絵の具を落としたらどうなるかな」と聞く。', '絵の具を1滴落とし、広がる様子をみんなで見る。', '「元に戻せるかな」と聞き、スプーンですくうなどして試す。', '戻せないことを確かめ、お話のカードと結び付ける。'],
+    care: ['こわがらせすぎないでください。「人に何も見せてはいけない」ではなく、「先に大人に聞く」が約束です。', '家庭でSNSに写真を載せているかどうかには触れないでください。'],
+    map: [['まちの けいじばん', 'インターネット、SNS'], ['かおの えと なまえの カード', '顔写真、名前などの個人情報'], ['みた ひとが おぼえている、かきうつす', '閲覧、保存、転載'], ['カラスさんの「はがせば だいじょうぶ」', '「あとで消せばよい」という思い込み']],
+    questions: [['はがせば なかった ことに なるのか', 'お話の中で確かめられる問い。答えを示します。'], ['おしえたり みせたり する まえに どうするか', '安全のための約束。「大人に聞く」を答えとして示します。'], ['みせて いい ものと みせない ほうが いい もの', '正解のない問い。出た意見をそのまま受け止めてください。']],
+    diffs: ['実際のインターネットでは、投稿を削除する機能はあります。ただし、見た人の記憶や保存された写しまでは消せません。お話ではこの点を「はがしても なかった ことに ならない」と表しています。', '知らない人から聞かれた場合の対応（答えない、その場を離れる、大人に知らせる）は扱っていません。'],
+    sourceNote: '「一度載せた言葉や写真はなかったことにできない」という点は、次の資料の記述に沿っています。作成時は検索で得た要旨をもとにしており、原文との照合はしていません。「名前や家の場所を教える前に大人に聞く」という約束の文言は、この資料に直接の記述を確認できていません。園で使う前に、原文と園の方針をご確認ください。',
+    sources: [{ t: 'こども家庭庁「普及啓発コンテンツ」（関係省庁の共同リーフレット。投稿した言葉や写真は「なかったこと」にはできない、との記述）', u: 'https://www.cfa.go.jp/policies/youth-kankyou/internet_use_keihatu' }, { t: '総務省「上手にネットと付き合おう！」未就学児・保護者向けページ（写真に園の名前や名札の個人名が写ることの危険）', u: 'https://www.soumu.go.jp/use_the_internet_wisely/preschool/seikatsu/4/' }]
+  }
+});
+</script></body></html>

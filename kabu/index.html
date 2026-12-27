@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>くまさんのパンやさんとおうえんカード</title>
+<meta name="claude:search" content="年長の園児に株の考え方を伝える、絵本とゲームを組み合わせた学習教材の試作。くまのパン屋さんを応援するカードを買い、日ごとに変わる値段を見てコインに戻すかどうかを決める。貼り絵風の絵と大きなひらがなの文で、先生が操作してクラス全員で遊ぶ。金融教育、情報リテラシー、うわさを鵜呑みにしない練習。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 貼り絵（画用紙の切り抜き）の世界。色画用紙の面と、ずらした濃い影で形を見せる。一画面、上から 絵・持ちもの・文・ボタン。 */
+:root{
+  color-scheme: light;
+  --sky:#bfe0e6;        /* 背景の水色の画用紙 */
+  --paper:#fffaf0;      /* 文を載せる白い紙 */
+  --ink:#1f2a44;        /* 文字と輪郭の紺 */
+  --coin:#f6b81a;       /* コインの黄 */
+  --shop:#e4572e;       /* パン屋の朱 */
+  --leaf:#3a9d6e;       /* カードと丘の緑 */
+  --shade:rgba(31,42,68,.18);
+  --display:'Yusei Magic','Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
+  --body:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic','Meiryo',sans-serif;
+  --fs:clamp(20px,2.9vw,40px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font-family:var(--body);font-weight:700;font-size:var(--fs);
+  display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+rt{font-size:.42em;font-weight:500}
+
+/* 上の帯 */
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em;padding:.35em 16px;font-size:.5em;background:var(--ink);color:var(--paper)}
+.chapters{display:flex;gap:.3em;flex-wrap:wrap;margin:0;padding:0;list-style:none;flex:1}
+.chapters li{padding:.15em .7em;border-radius:99px;opacity:.55}
+.chapters li[aria-current="step"]{background:var(--coin);color:var(--ink);opacity:1}
+.bar button,.bar a{background:transparent;border:2px solid var(--paper);border-radius:99px;padding:.15em .8em;color:var(--paper);text-decoration:none}
+.bar button:hover,.bar a:hover{background:var(--paper);color:var(--ink)}
+
+/* 舞台 */
+.stage{min-height:0;display:flex;flex-direction:column;gap:.35em;padding:.4em 16px .5em;max-width:1500px;width:100%;margin:0 auto}
+.scene{flex:1 1 0;min-height:90px;display:flex;justify-content:center}
+.scene svg{height:100%;width:100%;max-width:100%}
+.cut{filter:drop-shadow(0 4px 0 var(--shade))}
+svg text{font-family:var(--display);fill:var(--ink)}
+
+.hud{display:flex;flex-wrap:wrap;gap:.4em;font-size:.6em}
+.hud>div{background:var(--paper);border-radius:.6em;padding:.3em .7em;box-shadow:0 4px 0 var(--shade);display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.hud .lbl{font-weight:900}
+.coin{display:inline-block;width:1.15em;height:1.15em;border-radius:50%;background:var(--coin);border:.16em solid #c98a00;box-shadow:0 .12em 0 var(--shade);vertical-align:middle;margin-right:.12em}
+.card{display:inline-block;width:.95em;height:1.25em;border-radius:.18em;background:var(--leaf);border:.14em solid #23704c;box-shadow:0 .12em 0 var(--shade);vertical-align:middle;margin-right:.14em;position:relative}
+.card::after{content:"";position:absolute;inset:28% 18%;border-radius:50%;background:#e9a84a}
+.trail{display:flex;gap:.7em;align-items:flex-end}
+.trail .col{display:flex;flex-direction:column;align-items:center;gap:.1em}
+.trail .stack{display:flex;flex-direction:column-reverse;gap:.06em}
+.trail .stack .coin{margin:0;width:.9em;height:.9em}
+.trail .d{font-size:.8em;font-weight:500}
+.trail .col.now .d{font-weight:900;text-decoration:underline}
+
+.text{background:var(--paper);border-radius:.6em;padding:.45em .9em;box-shadow:0 5px 0 var(--shade);line-height:1.75}
+.text h1{font-family:var(--display);font-weight:400;font-size:1.5em;line-height:1.5;margin:0;text-wrap:balance}
+.text p{margin:0}
+.text p.say{font-family:var(--display);font-weight:400;color:#a2391a}
+.text p.ask{font-family:var(--display);font-weight:400;font-size:1.12em}
+.text p.small{font-size:.7em;font-weight:500}
+
+.acts{display:flex;flex-wrap:wrap;gap:.5em;justify-content:flex-end;align-items:center}
+.acts .sp{flex:1}
+.btn{border:none;border-radius:.6em;padding:.35em 1.1em;font-family:var(--display);background:var(--coin);box-shadow:0 6px 0 #c98a00;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a00}
+.btn.choice{background:var(--paper);box-shadow:0 6px 0 var(--shade);border:4px solid var(--ink);flex:1 1 9em}
+.btn.back{background:transparent;box-shadow:none;border:3px solid var(--ink);font-size:.7em}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+
+/* 先生向けの手引き */
+dialog{font-family:var(--body);font-weight:500;font-size:16px;line-height:1.8;color:var(--ink);background:var(--paper);border:none;border-radius:14px;max-width:min(760px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px 28px}
+dialog::backdrop{background:rgba(31,42,68,.6)}
+dialog h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0 0 8px}
+dialog h3{font-size:17px;font-weight:900;margin:20px 0 4px;border-left:6px solid var(--coin);padding-left:8px}
+dialog p,dialog ul{margin:4px 0}
+dialog ul{padding-left:1.3em}
+dialog .tw{overflow-x:auto}
+dialog table{border-collapse:collapse;width:100%;font-size:15px}
+dialog th,dialog td{border:1px solid #cfc6b0;padding:4px 8px;text-align:left;vertical-align:top}
+dialog th{background:#f1e8d2}
+dialog .close{position:sticky;top:0;float:right;background:var(--ink);color:var(--paper);border:none;border-radius:99px;padding:4px 16px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="bar">
+  <ol class="chapters" id="chapters">
+    <li>おはなし</li><li>ゲーム</li><li>かんがえよう</li><li>ほんとうの せかい</li>
+  </ol>
+  <button type="button" id="speak">よんで もらう</button>
+  <button type="button" id="restart">さいしょから</button>
+  <a href="../index.html">もくじ</a>
+  <button type="button" id="openGuide">先生へ</button>
+</header>
+
+<main class="stage">
+  <div class="scene" id="scene"></div>
+  <div class="hud" id="hud" hidden></div>
+  <div class="text" id="text" aria-live="polite"></div>
+  <div class="acts" id="acts"></div>
+</main>
+
+<dialog id="guide">
+  <button type="button" class="close" id="closeGuide">とじる</button>
+  <h2>先生へ（進め方と監修のためのメモ）</h2>
+  <p>年長児に、株の考え方の入口を体験してもらうための試作です。投資を勧めるものではありません。</p>
+
+  <h3>ねらい</h3>
+  <ul>
+    <li>お店を応援するためにお金を出すという仕組みがあることを知る。</li>
+    <li>値打ちは上がることも下がることもあり、明日のことは誰にも分からないと知る。</li>
+    <li>「ぜったい」と言われたら、とまる・きく・たしかめる。</li>
+  </ul>
+
+  <h3>進め方（約10分）</h3>
+  <ul>
+    <li>大きな画面に映し、先生が操作します。文は先生が読むか、「よんで もらう」を押します（端末によっては音声が出ません）。</li>
+    <li>選ぶ場面では、手を挙げてもらってクラスで1つに決めます。少数の意見も「どうしてそう思ったの」と聞いてください。</li>
+    <li>値段の動きは毎回変わります。2回遊ぶと、同じ選び方でも結果が違うことが伝わります。</li>
+    <li>キーボードの → で次へ、← で前へ進めます。</li>
+  </ul>
+
+  <h3>お話と本来の内容の対応</h3>
+  <div class="tw"><table>
+    <tr><th>お話の中</th><th>本来の内容</th></tr>
+    <tr><td>くまさんのパン屋さん</td><td>会社</td></tr>
+    <tr><td>おうえんカード</td><td>株（株式）</td></tr>
+    <tr><td>カードの値段が日によって変わる</td><td>株価の変動</td></tr>
+    <tr><td>コインに戻す</td><td>株を売る</td></tr>
+    <tr><td>カラスさんの「ぜったい あがるよ」</td><td>根拠のないうわさ、もうけ話</td></tr>
+  </table></div>
+
+  <h3>問いの種類</h3>
+  <div class="tw"><table>
+    <tr><th>場面</th><th>扱い</th></tr>
+    <tr><td>カラスさんは明日のことを知っているか</td><td>お話の中で確かめられる問い。答えを示します。</td></tr>
+    <tr><td>応援するか、しないか</td><td>正解のない問い。答えを1つにまとめないでください。</td></tr>
+    <tr><td>大事なお金だったらどうするか</td><td>正解のない問い。出た意見をそのまま受け止めてください。</td></tr>
+  </table></div>
+
+  <h3>簡単にしたところ（実際との違い）</h3>
+  <ul>
+    <li>実際の株は、ほとんどの場合、会社から直接ではなく、株を持っている人どうしが市場で売り買いします。</li>
+    <li>ゲームではカードの値段はコイン1まいより下がりませんが、実際の株は値打ちがほとんどなくなることもあります。</li>
+    <li>値段が動く理由は、実際にはお店の人気だけではありません。</li>
+    <li>会社がもうけの一部を株主に配る仕組み（配当）や、NISAなどの制度は扱っていません。</li>
+  </ul>
+
+  <h3>出典について</h3>
+  <p>この試作の説明は一般的な内容にとどめており、個別の資料との照合はまだ行っていません。園で使う前に、金融庁、J-FLEC（金融経済教育推進機構）、日本証券業協会などが公開している子ども向け教材と照らし合わせ、ここに出典を書き加えることを想定しています。</p>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- 文の整形：カタカナに自動でふりがなを付ける ---------- */
+const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const ruby = s => esc(s).replace(/[ァ-ヶ][ァ-ヶー]*/g, m => `<ruby>${m}<rt>${hira(m)}</rt></ruby>`);
+
+/* ---------- 絵の部品（貼り絵ふう） ---------- */
+const INK = '#1f2a44';
+function bear(x, y, s, mood, hat = true){
+  const mouth = mood === 'sad' ? 'M-13 34 Q0 22 13 34' : mood === 'oh' ? 'M-7 28 a7 8 0 1 0 14 0 a7 8 0 1 0 -14 0' : 'M-14 24 Q0 40 14 24';
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <ellipse cx="0" cy="125" rx="72" ry="80" fill="#a9713f"/>
+    <path d="M-45 80 h90 v110 h-90z" fill="#fffaf0"/>
+    <circle cx="-48" cy="-48" r="23" fill="#a9713f"/><circle cx="48" cy="-48" r="23" fill="#a9713f"/>
+    <circle cx="-48" cy="-48" r="11" fill="#e8c9a0"/><circle cx="48" cy="-48" r="11" fill="#e8c9a0"/>
+    <circle cx="0" cy="0" r="66" fill="#a9713f"/>
+    <ellipse cx="0" cy="20" rx="31" ry="24" fill="#e8c9a0"/>
+    <ellipse cx="0" cy="8" rx="10" ry="7" fill="${INK}"/>
+    <circle cx="-24" cy="-10" r="6.5" fill="${INK}"/><circle cx="24" cy="-10" r="6.5" fill="${INK}"/>
+    <path d="${mouth}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+    ${mood === 'sad' ? `<path d="M-36 -28 l18 6 M36 -28 l-18 6" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>` : ''}
+    ${hat ? `<path d="M-36 -58 h72 v-30 h-72z" fill="#fffaf0"/><circle cx="-26" cy="-92" r="20" fill="#fffaf0"/><circle cx="0" cy="-100" r="24" fill="#fffaf0"/><circle cx="26" cy="-92" r="20" fill="#fffaf0"/>` : ''}
+  </g>`;
+}
+function crow(x, y, s, mood){
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <path d="M-50 10 l-55 -5 l40 35z" fill="#16182a"/>
+    <ellipse cx="0" cy="10" rx="58" ry="46" fill="#2b2d42"/>
+    <ellipse cx="-10" cy="16" rx="36" ry="24" fill="#16182a"/>
+    <circle cx="42" cy="-40" r="31" fill="#2b2d42"/>
+    <path d="M68 -50 l42 12 l-42 10z" fill="#f6b81a"/>
+    <circle cx="50" cy="-48" r="9" fill="#fffaf0"/><circle cx="${mood === 'shy' ? 48 : 53}" cy="${mood === 'shy' ? -45 : -48}" r="4" fill="${INK}"/>
+    <path d="M-10 54 v26 M14 54 v26" stroke="#f6b81a" stroke-width="6" stroke-linecap="round"/>
+    ${mood === 'shy' ? `<path d="M8 -82 q-10 16 0 22 q10 -6 0 -22z" fill="#7cc4e8"/>` : ''}
+  </g>`;
+}
+function bread(x, y, s = 1){
+  return `<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="0" cy="0" rx="30" ry="19" fill="#d9963a"/><path d="M-14 -8 l6 14 M-2 -10 l6 16 M10 -8 l6 14" stroke="#fbe2ad" stroke-width="4" stroke-linecap="round"/></g>`;
+}
+function coin(x, y, r = 20){
+  return `<g><circle cx="${x}" cy="${y}" r="${r}" fill="#f6b81a" stroke="#c98a00" stroke-width="${r * .22}"/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="none" stroke="#c98a00" stroke-width="${r * .14}"/></g>`;
+}
+function card(x, y, s = 1, rot = 0){
+  return `<g class="cut" transform="translate(${x},${y}) rotate(${rot}) scale(${s})"><rect x="-45" y="-60" width="90" height="120" rx="12" fill="#3a9d6e" stroke="#23704c" stroke-width="7"/>${bread(0, -6, .95)}<path d="M-22 34 h44" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/></g>`;
+}
+function shop(x, y, s = 1){
+  let stripes = '';
+  for (let i = 0; i < 6; i++) stripes += `<path d="M${-150 + i * 50} -70 h50 v38 q-25 24 -50 0z" fill="${i % 2 ? '#fffaf0' : '#e4572e'}"/>`;
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <rect x="-140" y="-60" width="280" height="200" fill="#f3d9a4"/>
+    <rect x="-150" y="-128" width="300" height="60" rx="8" fill="#8a4b2a"/>
+    <text x="0" y="-84" text-anchor="middle" font-size="42" style="fill:#fffaf0">パンや</text>
+    ${stripes}
+    <rect x="-120" y="10" width="130" height="80" rx="6" fill="#bfe0e6" stroke="#8a4b2a" stroke-width="7"/>
+    ${bread(-85, 62, .8)}${bread(-28, 62, .8)}
+    <rect x="45" y="10" width="70" height="130" rx="6" fill="#8a4b2a"/><circle cx="102" cy="78" r="6" fill="#f6b81a"/>
+  </g>`;
+}
+function oven(x, y, s = 1, on = false){
+  return `<g class="cut" transform="translate(${x},${y}) scale(${s})">
+    <rect x="-80" y="-90" width="160" height="180" rx="14" fill="#8793a6"/>
+    <rect x="-58" y="-40" width="116" height="100" rx="10" fill="${on ? '#f6b81a' : '#3b4560'}"/>
+    ${on ? bread(0, 14, 1.1) : ''}
+    <circle cx="-45" cy="-66" r="9" fill="#fffaf0"/><circle cx="-15" cy="-66" r="9" fill="#fffaf0"/><rect x="14" y="-74" width="46" height="16" rx="8" fill="#fffaf0"/>
+  </g>`;
+}
+function guest(x, y, kind){
+  const c = ['#fffaf0', '#f2a65a', '#b9a4d6'][kind % 3];
+  const ears = kind % 3 === 0
+    ? `<ellipse cx="-12" cy="-40" rx="8" ry="24" fill="${c}"/><ellipse cx="12" cy="-40" rx="8" ry="24" fill="${c}"/>`
+    : `<path d="M-26 -14 l4 -26 l20 16z M26 -14 l-4 -26 l-20 16z" fill="${c}"/>`;
+  return `<g class="cut" transform="translate(${x},${y})">${ears}<circle r="27" fill="${c}"/><ellipse cx="0" cy="62" rx="24" ry="34" fill="${c}"/>
+    <circle cx="-9" cy="-4" r="3.5" fill="${INK}"/><circle cx="9" cy="-4" r="3.5" fill="${INK}"/><path d="M-6 8 q6 7 12 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g>`;
+}
+function bubble(x, y, w, h, txt, size = 34){
+  return `<g class="cut"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2.4}" fill="#fffaf0"/></g><text x="${x}" y="${y + size * .36}" text-anchor="middle" font-size="${size}">${txt}</text>`;
+}
+function arrow(x1, y1, x2, y2, color = INK){
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 20;
+  const p = (d, t) => `${x2 - h * Math.cos(a + t) * d},${y2 - h * Math.sin(a + t) * d}`;
+  return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${color}" stroke-width="9" stroke-linecap="round"/><path d="M${p(1, .5)} L${x2} ${y2} L${p(1, -.5)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+const sun = (x, y) => `<g class="cut"><circle cx="${x}" cy="${y}" r="38" fill="#f6b81a"/>${[0,1,2,3,4,5,6,7].map(i => `<path d="M${x + 50 * Math.cos(i * .785)} ${y + 50 * Math.sin(i * .785)} L${x + 68 * Math.cos(i * .785)} ${y + 68 * Math.sin(i * .785)}" stroke="#f6b81a" stroke-width="9" stroke-linecap="round"/>`).join('')}</g>`;
+const rain = () => `<g class="cut"><ellipse cx="170" cy="70" rx="90" ry="38" fill="#8793a6"/><ellipse cx="560" cy="60" rx="110" ry="42" fill="#8793a6"/></g>` +
+  [[120,130],[170,160],[220,130],[500,130],[560,165],[620,130],[380,150]].map(([x, y]) => `<path d="M${x} ${y} l-10 30" stroke="#4d86b8" stroke-width="7" stroke-linecap="round"/>`).join('');
+function frame(inner, sky = '#d9eef2'){
+  return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <rect width="800" height="400" rx="22" fill="${sky}"/>
+    <ellipse cx="400" cy="430" rx="560" ry="130" fill="#8ccf9f"/>
+    ${inner}</svg>`;
+}
+
+const SCENES = {
+  title: () => frame(sun(700, 70) + shop(430, 190, 1) + bear(170, 215, .85, 'happy') + card(660, 250, .8, 10) + coin(600, 330, 22) + coin(645, 345, 22)),
+  s1: () => frame(sun(700, 70) + shop(520, 190, 1) + bear(200, 205, .95, 'happy') + bread(330, 330, 1.2) + bread(100, 340, 1)),
+  s2: () => frame(bear(210, 205, .95, 'sad') + oven(540, 230, 1.1) + `<g class="cut"><path d="M640 110 h120 v64 h-120 l-24 -32z" fill="#fffaf0"/></g>` + coin(668, 142, 15) + coin(700, 142, 15) + coin(732, 142, 15) + `<text x="700" y="210" text-anchor="middle" font-size="26">たかい！</text>`),
+  s3: () => frame(bear(160, 205, .9, 'happy') + guest(640, 240, 0) + guest(720, 250, 1) + coin(560, 200, 22) + coin(560, 250, 22) + arrow(520, 170, 320, 170) + arrow(320, 300, 520, 300, '#23704c') + card(420, 330, .55, -6)),
+  s4: () => frame(card(400, 200, 1.25) + arrow(560, 250, 660, 110, '#e4572e') + arrow(240, 130, 140, 270, '#4d86b8') + `<text x="670" y="90" text-anchor="middle" font-size="34">あがる</text><text x="130" y="320" text-anchor="middle" font-size="34">さがる</text>`),
+  s5: () => frame(card(230, 200, 1.1, -6) + arrow(330, 170, 470, 170) + arrow(470, 240, 330, 240) + coin(540, 170, 26) + coin(600, 170, 26) + coin(570, 225, 26) + `<text x="660" y="215" font-size="54">？</text>`),
+  buy: () => frame(shop(540, 190, .95) + bear(330, 225, .8, 'happy') + card(130, 220, .9, -8)),
+  up: () => frame(sun(700, 70) + shop(260, 190, .95) + guest(470, 270, 0) + guest(550, 270, 1) + guest(630, 270, 2) + guest(710, 270, 0)),
+  down: () => frame(rain() + shop(400, 190, .95), '#cfd9e2'),
+  same: () => frame(shop(400, 190, .95) + guest(620, 270, 1)),
+  sold: () => frame(card(220, 200, 1, -6) + arrow(310, 200, 450, 200) + coin(520, 180, 28) + coin(585, 180, 28) + coin(552, 235, 28) + bear(700, 250, .6, 'happy')),
+  rumor: () => frame(crow(250, 230, 1.25) + bubble(560, 110, 400, 110, 'ぜったい あがるよ！', 38)),
+  rumorQ: () => frame(crow(210, 240, 1.05) + `<text x="560" y="250" text-anchor="middle" font-size="210">？</text>`),
+  rumorA: () => frame(crow(250, 230, 1.25, 'shy') + bubble(560, 110, 420, 110, 'なんとなく……', 38)),
+  result: () => frame(sun(700, 70) + shop(250, 190, .9) + oven(520, 250, .8, true) + bear(680, 240, .7, 'happy') + bread(430, 340, 1) + bread(600, 350, 1)),
+  think: () => frame(card(210, 210, 1, -8) + coin(560, 110, 24) + coin(615, 110, 24) + coin(670, 110, 24) + coin(560, 300, 24) + arrow(310, 180, 500, 120, '#e4572e') + arrow(310, 240, 500, 295, '#4d86b8') + `<text x="400" y="235" text-anchor="middle" font-size="70">？</text>`),
+  real1: () => frame(card(220, 200, 1.1, -6) + arrow(330, 200, 450, 200) + `<g class="cut"><rect x="480" y="110" width="230" height="180" rx="12" fill="#fffaf0" stroke="#c98a00" stroke-width="8"/></g><text x="595" y="230" text-anchor="middle" font-size="92">かぶ</text>`, '#e8e2f3'),
+  real2: () => frame(`<g class="cut"><rect x="60" y="40" width="680" height="320" rx="20" fill="#fffaf0"/></g>` +
+    `<g transform="translate(150,105) scale(.32)">${shop(0, 0, 1)}</g>` + arrow(260, 105, 420, 105) + `<text x="470" y="122" font-size="46">かいしゃ</text>` +
+    card(150, 205, .42) + arrow(260, 205, 420, 205) + `<text x="470" y="222" font-size="46">かぶ</text>` +
+    coin(150, 300, 24) + arrow(260, 300, 420, 300) + `<text x="470" y="317" font-size="46">おかね</text>`, '#e8e2f3'),
+  real3: () => frame(`<g class="cut"><rect x="60" y="50" width="680" height="300" rx="20" fill="#fffaf0"/></g>` +
+    `<path d="M100 250 L190 200 L270 270 L360 150 L450 210 L540 120 L610 190" fill="none" stroke="#e4572e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M610 190 L690 110 M610 190 L690 270" stroke="${INK}" stroke-width="7" stroke-dasharray="4 16" stroke-linecap="round"/><text x="700" y="210" text-anchor="middle" font-size="60">？</text><text x="110" y="330" font-size="30">きのう　　きょう　　あした</text>`, '#e8e2f3'),
+  end: () => frame(sun(700, 70) + bear(400, 190, 1.05, 'happy') + crow(130, 300, .6) + bread(620, 330, 1.2) + card(690, 230, .6, 10))
+};
+
+/* ---------- ゲームの状態 ---------- */
+const START_COINS = 6, CARD_PRICE = 2, DAYS = 3;
+const EVENTS = {
+  1: ['あたらしい メロンパンが だいにんき。おきゃくさんが ぎょうれつです。', 'テレビで しょうかい されて、おきゃくさんが ふえました。', 'えんそくの おべんとうに、パンが たくさん うれました。'],
+  '-1': ['あめが つづいて、おきゃくさんが すくなかった。', 'オーブンの ちょうしが わるくて、パンが すこししか やけなかった。', 'とおくに あたらしい おみせが できて、おきゃくさんが へりました。'],
+  0: ['いつもどおり。パンは いつもと おなじ くらい うれました。']
+};
+const newGame = () => ({ coins: START_COINS, cards: 0, bought: 0, price: CARD_PRICE, hist: [CARD_PRICE], day: 0, delta: 0, event: '', got: 0, guess: '' });
+let S = { screen: 'title', g: newGame() };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function nextDay(){
+  const g = S.g; g.day++;
+  let opts = [1, 1, 0, -1, -1];
+  if (g.price <= 1) opts = [1, 1, 0];
+  if (g.price >= 4) opts = [-1, -1, 0];
+  g.delta = pick(opts); g.price += g.delta; g.hist.push(g.price); g.event = pick(EVENTS[g.delta]);
+  go('day');
+}
+function afterDay(){
+  const d = S.g.day;
+  if (d === 1) go('rumor'); else if (d < DAYS) nextDay(); else go('result');
+}
+function sell(){
+  const g = S.g; g.got = g.cards * g.price; g.coins += g.got; g.soldCards = g.cards; g.cards = 0; go('sold');
+}
+
+/* ---------- 画面の定義 ----------
+   lines: 文（先頭の記号 「 はせりふ、？ は問いかけ、※ は小さな注）
+   next/prev: 画面名または関数、choices: 選ぶボタン */
+const SCREENS = {
+  title: { ch: 0, scene: 'title', title: 'くまさんの パンやさんと おうえんカード', lines: ['「かぶ」って なあに？ みんなで たしかめて みよう。'], next: 's1', nextLabel: 'はじめる' },
+  s1: { ch: 0, scene: 's1', lines: ['くまさんは、パンを やくのが だいすき。', '「まちの みんなに、おいしい パンを たべて ほしいな」'], prev: 'title', next: 's2' },
+  s2: { ch: 0, scene: 's2', lines: ['でも、こまりました。', 'パンを たくさん やくには、おおきな オーブンが いります。くまさんの おかね だけでは たりません。'], prev: 's1', next: 's3' },
+  s3: { ch: 0, scene: 's3', lines: ['くまさんは かんがえました。', '「みんな、コインを すこしずつ だして くれないかな。かわりに、おうえんカードを あげるよ」'], prev: 's2', next: 's4' },
+  s4: { ch: 0, scene: 's4', lines: ['おうえんカードは、「パンやさんを おうえん したよ」と いう しるし です。', 'パンやさんが にんきに なると、カードの ねだんは あがります。にんきが なくなると、さがります。'], prev: 's3', next: 's5' },
+  s5: { ch: 0, scene: 's5', lines: ['カードは、いつでも コインに もどせます。', 'でも、なんまいの コインに なるかは、ひに よって かわります。さあ、やって みよう。'], prev: 's4', next: () => { S.g = newGame(); go('buy'); }, nextLabel: 'ゲームを はじめる' },
+
+  buy: () => ({ ch: 1, scene: 'buy', hud: true, lines: ['みんなは コインを 6まい もって います。おうえんカードは、1まい コイン2まい です。', '？なんまい おうえん する？'],
+    choices: [0, 1, 2, 3].map(n => ({ label: n === 0 ? 'おうえん しない' : `${n}まい`, act: () => { const g = S.g; g.cards = g.bought = n; g.coins = START_COINS - n * CARD_PRICE; nextDay(); } })) }),
+
+  day: () => {
+    const g = S.g, last = g.day === DAYS;
+    const move = g.delta > 0 ? `カード 1まいの ねだんは あがって、コイン${g.price}まいに なりました。` : g.delta < 0 ? `カード 1まいの ねだんは さがって、コイン${g.price}まいに なりました。` : `カード 1まいの ねだんは、コイン${g.price}まいの まま です。`;
+    const lines = [`${g.day}にちめ。${g.event}`, move];
+    if (g.day === 2) lines.push(g.delta > 0 ? 'カラスさんの いった とおりに なりました。でも、たまたま かも しれません。' : 'カラスさんは「ぜったい あがる」と いいました。でも、あがりません でした。');
+    let choices, next, nextLabel;
+    if (g.cards > 0 && !last){ lines.push('？カードを コインに もどす？ もった まま まつ？'); choices = [{ label: 'コインに もどす', act: sell }, { label: 'もった まま まつ', act: afterDay }]; }
+    else if (g.cards > 0){ lines.push('ゲームは きょうで おしまい。カードを コインに もどします。'); next = sell; nextLabel = 'コインに もどす'; }
+    else { next = afterDay; }
+    return { ch: 1, scene: g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : 'same', hud: true, lines, choices, next, nextLabel };
+  },
+  sold: () => ({ ch: 1, scene: 'sold', hud: true, lines: [`カード${S.g.soldCards}まいを、コイン${S.g.got}まいに もどしました。`, S.g.day < DAYS ? 'この あと、カードの ねだんが どう なるか、みて みよう。' : ''], next: afterDay }),
+
+  rumor: { ch: 1, scene: 'rumor', hud: true, lines: ['そこへ、カラスさんが とんで きました。', '「ねえねえ、しってる？ あしたは カードの ねだんが ぜったい あがるよ！」'], next: 'rumorQ' },
+  rumorQ: () => ({ ch: 1, scene: 'rumorQ', lines: ['とまって、かんがえよう。', '？カラスさんは、あしたの ことを ほんとうに しって いるのかな？'],
+    choices: [{ label: 'しって いると おもう', act: () => { S.g.guess = 'yes'; go('rumorA'); } }, { label: 'わからないと おもう', act: () => { S.g.guess = 'no'; go('rumorA'); } }] }),
+  rumorA: () => ({ ch: 1, scene: 'rumorA', lines: [S.g.guess === 'yes' ? 'そう おもったんだね。では、カラスさんに きいて たしかめよう。' : 'では、カラスさんに きいて たしかめよう。', '「どうして わかるの？」「えっ…… なんとなく、そう おもった だけ」', 'あしたの ことは、だれにも わかりません。カラスさんにも、くまさんにも。'], next: nextDay, nextLabel: 'つぎの ひへ' }),
+
+  result: () => {
+    const g = S.g, d = g.coins - START_COINS;
+    const lines = [`さいしょは コイン${START_COINS}まい。いまは コイン${g.coins}まい。`];
+    if (g.bought === 0) lines.push('おうえん しなかったので、コインは ふえも へりも しません でした。');
+    else if (d > 0) lines.push(`コインが ${d}まい ふえました。こんかいは ふえたけれど、へる ことも あります。`);
+    else if (d < 0) lines.push(`コインが ${-d}まい へりました。おうえん すると、へる ことも あるんだね。`);
+    else lines.push('コインの かずは、さいしょと おなじ でした。');
+    lines.push(g.bought === 0 ? 'くまさんは、ほかの ともだちの おうえんで、オーブンを かえました。' : 'くまさんは、みんなの コインで オーブンを かえました。まちの みんなが、やきたての パンを たべられます。');
+    return { ch: 1, scene: 'result', hud: true, lines, choices: [{ label: 'もう いちど あそぶ', act: () => { S.g = newGame(); go('buy'); } }, { label: 'つぎへ すすむ', act: () => go('think1') }] };
+  },
+
+  think1: { ch: 2, scene: 'think', lines: ['コインは、ふえる ことも、へる ことも あります。', '？きみなら、おうえん する？ しない？ どうして？', '※こたえは ひとつ では ありません。'], next: 'think2' },
+  think2: { ch: 2, scene: 'think', lines: ['？もし、なくなったら こまる だいじな おかね だったら、どう する？', '※こたえは ひとつ では ありません。'], prev: 'think1', next: 'real1' },
+
+  real1: { ch: 3, scene: 'real1', lines: ['おとなの せかいにも、おうえんカードと にた ものが あります。', 'なまえは「かぶ」と いいます。'], prev: 'think2', next: 'real2' },
+  real2: { ch: 3, scene: 'real2', lines: ['パンやさんの かわりに、「かいしゃ」を おうえん します。', 'かいしゃに おかねを だした しるしが、「かぶ」です。'], prev: 'real1', next: 'real3' },
+  real3: { ch: 3, scene: 'real3', lines: ['かぶの ねだんも、まいにち あがったり さがったり します。', 'あしたの ねだんは、だれにも わかりません。'], prev: 'real2', next: 'end' },
+  end: { ch: 3, scene: 'end', title: 'おしまい', lines: ['「ぜったい ふえるよ」と いわれたら、とまる。きく。たしかめる。'], prev: 'real3', next: () => { S = { screen: 'title', g: newGame() }; render(); }, nextLabel: 'さいしょに もどる' }
+};
+
+/* ---------- 描画 ---------- */
+const $ = id => document.getElementById(id);
+const coinsHtml = n => (n > 0 ? '<span class="coin"></span>'.repeat(n) : '') + ` ${n}まい`;
+const cardsHtml = n => (n > 0 ? '<span class="card"></span>'.repeat(n) : '') + ` ${n}まい`;
+function hudHtml(){
+  const g = S.g;
+  const cols = g.hist.map((p, i) => `<div class="col${i === g.hist.length - 1 ? ' now' : ''}"><div class="stack">${'<span class="coin"></span>'.repeat(p)}</div><span class="d">${i === 0 ? 'はじめ' : i + 'にちめ'}</span></div>`).join('');
+  return `<div><span class="lbl">もって いる ${ruby('コイン')}</span><span>${coinsHtml(g.coins)}</span></div>
+    <div><span class="lbl">おうえん${ruby('カード')}</span><span>${cardsHtml(g.cards)}</span></div>
+    <div><span class="lbl">${ruby('カード')} 1まいの ねだん</span><div class="trail">${cols}</div></div>`;
+}
+let current = null;
+function go(id){ S.screen = id; render(); }
+function run(t){ if (typeof t === 'function') t(); else if (t) go(t); }
+function render(){
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const def = SCREENS[S.screen] || SCREENS.title;
+  const sc = current = typeof def === 'function' ? def() : def;
+  $('scene').innerHTML = SCENES[sc.scene]();
+  $('hud').hidden = !sc.hud;
+  $('hud').innerHTML = sc.hud ? hudHtml() : '';
+  [...$('chapters').children].forEach((li, i) => i === sc.ch ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'));
+  const lines = sc.lines.filter(Boolean);
+  $('text').innerHTML = (sc.title ? `<h1>${ruby(sc.title)}</h1>` : '') + lines.map(l => {
+    if (l[0] === '？') return `<p class="ask">${ruby(l.slice(1))}</p>`;
+    if (l[0] === '※') return `<p class="small">${ruby(l.slice(1))}</p>`;
+    return `<p class="${l[0] === '「' ? 'say' : ''}">${ruby(l)}</p>`;
+  }).join('');
+  const acts = $('acts'); acts.innerHTML = '';
+  const add = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = ruby(label); b.addEventListener('click', fn); acts.appendChild(b); return b; };
+  if (sc.prev) { add('まえへ', 'back', () => run(sc.prev)); }
+  if (sc.choices) sc.choices.forEach(c => add(c.label, 'choice', c.act));
+  else { const sp = document.createElement('span'); sp.className = 'sp'; acts.appendChild(sp); add(sc.nextLabel || 'つぎへ', 'next', () => run(sc.next)); }
+}
+
+/* ---------- 操作 ---------- */
+addEventListener('keydown', e => {
+  if ($('guide').open || !current) return;
+  if (e.key === 'ArrowRight' && !current.choices) { e.preventDefault(); run(current.next); }
+  if (e.key === 'ArrowLeft' && current.prev) { e.preventDefault(); run(current.prev); }
+});
+$('restart').addEventListener('click', () => { S = { screen: 'title', g: newGame() }; render(); });
+$('openGuide').addEventListener('click', () => $('guide').showModal());
+$('closeGuide').addEventListener('click', () => $('guide').close());
+if (!('speechSynthesis' in window)) $('speak').hidden = true;
+$('speak').addEventListener('click', () => {
+  try {
+    speechSynthesis.cancel();
+    const txt = [current.title || '', ...current.lines.filter(Boolean)].map(l => hira(l.replace(/^[？※]/, ''))).join('。').replace(/\s+/g, '');
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.rate = .85;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+});
+
+/* 新しい版が公開されても、進み具合を引き継ぐ */
+function start(d){ if (d && d.screen && SCREENS[d.screen] && d.g && Array.isArray(d.g.hist)) S = d; render(); }
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+</script>
+</body>
+</html>

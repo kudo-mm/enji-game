@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>まがったきゅうりはどこへいくの</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const crate = (x, y) => `<g class="cut"><rect x="${x - 110}" y="${y - 50}" width="220" height="110" rx="10" fill="#c99a5a"/></g>` + cucumber(x, y - 22, 1.3) + cucumber(x, y + 8, 1.3) + cucumber(x, y + 38, 1.3);
+EP.start({
+  newState: () => ({ s: false, b: false, last: '', guess: '' }),
+  debugStates: [['cut', { s: true, b: true }]],
+  scenes: {
+    title: () => frame(sun(700, 70) + rabbit(170, 215, .85) + cucumber(460, 230, 1.5) + cucumber(620, 300, 1.5, true)),
+    s1: () => frame(rabbit(140, 215, .8) + crate(400, 280) + txt(400, 200, 'おみせへ', 30) + cucumber(650, 270, 1.3, true) + cucumber(680, 330, 1.3, true) + txt(660, 200, '？', 60)),
+    rumor: () => scRumor('まがったのは おいしく ない！', 32),
+    q: () => scQ(),
+    qa: () => scShy('たべた こと ない……'),
+    cut: g => panel(txt(220, 90, 'まっすぐ', 34) + txt(580, 90, 'まがった', 34) + `<path d="M400 50 v300" stroke="#cfc6b0" stroke-width="4" stroke-dasharray="6 12"/>` +
+      cucumber(220, 160, 1.5) + cucumber(580, 150, 1.5, true) + (g.s ? cucSlice(170, 280, 1.3) + cucSlice(270, 280, 1.3) : txt(220, 300, '？', 70)) + (g.b ? cucSlice(530, 280, 1.3) + cucSlice(630, 280, 1.3) : txt(580, 300, '？', 70))),
+    try: () => scTry(cucumber(250, 200, 1.6) + cucumber(550, 190, 1.6, true) + cucSlice(250, 300, 1) + cucSlice(550, 300, 1)),
+    found: () => frame(rabbit(170, 215, .85) + cucSlice(400, 250, 1.6) + cucSlice(520, 250, 1.6) + txt(460, 160, 'おなじ', 44) + crow(700, 300, .6, 'shy')),
+    why: () => panel(crate(250, 220) + txt(250, 120, 'きまりの かたち', 30) + cucumber(580, 200, 1.5, true) + txt(580, 300, '？', 70)),
+    think: () => frame(bear(190, 200, .9, 'oh') + cucumber(430, 290, 1.6, true) + bigQ(600)),
+    real1: () => panel(cucumber(200, 150, 1.3) + cucumber(200, 250, 1.3, true) + carrot(420, 200, 1.5) + G(560, 200, 1.5, `<g transform="rotate(25)">${carrot(0, 0, 1)}</g>`, false) + txt(400, 330, 'かたちが ちがっても、あじは おなじ', 30)),
+    real2: () => panel(cucumber(160, 200, 1.3, true) + arrow(270, 180, 400, 120) + arrow(270, 220, 400, 290) + `<rect x="420" y="75" width="300" height="90" rx="45" fill="#cfe8c5"/><rect x="420" y="245" width="300" height="90" rx="45" fill="#f6d98a"/>` + txt(570, 132, 'ジュース・つけもの', 28) + txt(570, 302, 'はたけに もどす', 28)),
+    end: () => frame(sun(700, 70) + rabbit(170, 215, .85) + crow(680, 300, .6) + cucumber(430, 250, 1.5, true) + cucumber(440, 320, 1.5))
+  },
+  screens: {
+    title: pg(0, 'title', ['きゅうりの かたちと あじを、みんなで たしかめて みよう。'], 's1', null, { title: 'まがった きゅうりは どこへ いくの？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['うさぎさんの はたけで、きゅうりが たくさん とれました。まっすぐな きゅうりと、まがった きゅうりが あります。', '「まっすぐな ほうは、おみせに はこぶよ。まがった ほうは……どう しようかな」'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「まがった きゅうりは、おいしく ないんだよ！ だから すてるんだ」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？まがった きゅうりは、ほんとうに おいしく ないのかな？'], choices: pickTo('guess', 'qa', [['おいしく ないと おもう', 'y'], ['おなじだと おもう', 'n'], ['わからない', 'u']]) }),
+    qa: pg(1, 'qa', ['カラスさんに きいて みました。', '「たべた こと あるの？」「えっ…… ない。みた だけ」', 'きって、なかを たしかめよう。'], () => { const g = EP.S.g; g.s = g.b = false; g.last = ''; go('cut'); }),
+    cut: g => {
+      const lines = !g.last ? ['きゅうりが 2ほん あります。', '？どっちの きゅうりを きる？'] : [`${g.last === 's' ? 'まっすぐな' : 'まがった'} きゅうりを きりました。なかは みどりと しろ。たねが ならんで います。`];
+      if (g.s && g.b) return { ch: 1, scene: 'cut', lines: lines.concat('くらべて みると、なかは おなじ でした。'), next: 'try' };
+      const ch = [];
+      if (!g.s) ch.push({ label: 'まっすぐな きゅうりを きる', act: () => { g.s = true; g.last = 's'; render(); } });
+      if (!g.b) ch.push({ label: 'まがった きゅうりを きる', act: () => { g.b = true; g.last = 'b'; render(); } });
+      return { ch: 1, scene: 'cut', lines, choices: ch };
+    },
+    try: pg(1, 'try', ['こんどは、ほんものの きゅうりで やって みよう。', 'まっすぐな きゅうりと まがった きゅうりを、せんせいに きって もらう。なかを くらべる。'], 'found'),
+    found: pg(1, 'found', ['うさぎさんが たべて みると、あじも おなじ でした。', '「みた だけで きめて、ごめん」と、カラスさん。'], 'why', 'try'),
+    why: pg(1, 'why', ['では、どうして まがった きゅうりは、おみせに ならばないの でしょう。', 'おみせに はこぶ やさいには、おおきさや かたちの きまりが あります。きまりに あわない やさいは、ならばない ことが あります。'], 'think1', 'found'),
+    think1: pg(2, 'think', ['？まがった きゅうりが おみせに あったら、かう？ かわない？ どうして？', NOTE], 'think2', 'why'),
+    think2: pg(2, 'think', ['？おみせに ならばなかった やさいは、どう したら いいと おもう？', NOTE], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['ほんとうの はたけ でも、かたちが ふぞろいな やさいが できます。', 'かたちが ちがっても、あじは かわりません。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['おみせに ならばない やさいは、ジュースや つけものに なる ことが あります。', 'つかわれずに、はたけに もどされる ことも あります。'], 'end', 'real1'),
+    end: pg(3, 'end', ['みた め だけで きめないで、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「形がふぞろいな野菜も中身は同じで、店に並ばないものがある」ことを体験してもらうための試作です。',
+    aims: ['見た目だけで決めずに、とまる・きく・たしかめる。', '形が違っても中身や味は同じだと知る。', '店に並ばない野菜があることを知る。'],
+    prep: ['まっすぐなきゅうりと、曲がったきゅうり（手に入らなければ、形の違う2本）', '包丁とまな板（先生が使います）', '曲がった野菜が手に入らない場合は、写真や絵で代用できます。'],
+    steps: ['2本を見せ、「中は同じかな、違うかな」と予想を聞く。', '先生が2本を切り、切り口を並べて見せる。', '同じところ、違うところを園児に言ってもらう。', '園の方針で可能な場合のみ、食べ比べをする。'],
+    care: ['食べる場合は、食物アレルギーと衛生の確認を先に行ってください。見比べるだけでも成り立ちます。', '「曲がった野菜を買うのが正しい」という結論にしないでください。'],
+    map: [['まがった きゅうり', '規格外の野菜'], ['おおきさや かたちの きまり', '出荷規格'], ['ジュースや つけものになる、はたけに もどされる', '加工用への利用、畑へのすき込み'], ['カラスさんの「おいしくないんだよ」', '見た目だけで決めつける情報']],
+    questions: [['まがった きゅうりは おいしくないのか', 'お話の中で確かめられる問い。答えを示します。'], ['かうか、かわないか', '正解のない問い。答えを1つにまとめないでください。'], ['ならばなかった やさいを どうするか', '正解のない問い。出た意見をそのまま受け止めてください。']],
+    diffs: ['規格がある理由（箱に詰めやすい、機械で切りやすい、値段を決めやすいなど）は詳しく扱っていません。', '実際には、育ち方によって味や固さに差が出る野菜もあります。お話では「形が違うだけ」の場合に限っています。', '規格外の野菜を売る店や取り組みも増えていますが、扱っていません。'],
+    sourceNote: '「ほんとうの せかい」の内容は、次の資料の記述に沿っています。作成時は検索で得た要旨をもとにしており、原文との照合はしていません。園で使う前に、原文をご確認ください。',
+    sources: [{ t: '消費者庁「令和2年版 消費者白書」（規格外の農産物は、味や食感といった本来の品質には問題がないこと）', u: 'https://www.caa.go.jp/policies/policy/consumer_research/white_paper/2020/white_paper_132.html' }, { t: '農林水産省 北海道農政事務所「食べられるのに畑で廃棄されてしまう規格外野菜」（一部は加工用になり、多くは畑にすき込まれること）', u: 'https://www.maff.go.jp/hokkaido/sapporo/photorepo/gannba/20220830.html' }]
+  }
+});
+</script></body></html>

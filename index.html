@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>とまる・きく・たしかめる</title>
+<meta name="description" content="年長児向けの学習ゲームの試作集。お話を見て、実物で確かめ、みんなで考える12回。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* もくじ。色画用紙の札を並べた掲示板。札の色は分野を表す。 */
+:root{
+  color-scheme: light;
+  --sky:#bfe0e6; --paper:#fffaf0; --ink:#1f2a44; --coin:#f6b81a; --shade:rgba(31,42,68,.18);
+  --display:'Yusei Magic','Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
+  --body:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic','Meiryo',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--body);font-weight:500;line-height:1.8}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 56px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,60px);line-height:1.3;margin:0}
+.lead{font-size:18px;max-width:38em;margin:10px 0 0}
+h2{font-family:var(--display);font-weight:400;font-size:26px;margin:36px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.grid a{display:flex;flex-direction:column;gap:6px;height:100%;background:var(--paper);border-radius:14px;padding:16px 18px;color:inherit;text-decoration:none;box-shadow:0 6px 0 var(--shade);border-top:12px solid var(--c);transition:transform .08s}
+.grid a:hover{transform:translateY(-3px)}
+.grid a:focus-visible,.tools a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.grid .t{font-family:var(--display);font-size:23px;line-height:1.45}
+.grid .f{font-size:13px;font-weight:900;letter-spacing:.06em}
+.grid .d{font-size:15px;line-height:1.65}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.tools a{background:var(--coin);color:var(--ink);text-decoration:none;font-weight:900;border-radius:10px;padding:8px 18px;box-shadow:0 5px 0 #c98a00}
+.note{background:var(--paper);border-radius:14px;padding:18px 22px;box-shadow:0 6px 0 var(--shade);max-width:46em}
+.note ul{margin:6px 0;padding-left:1.3em}
+@media (prefers-reduced-motion:reduce){.grid a{transition:none}}
+</style></head>
+<body><div class="wrap">
+  <h1>とまる・きく・たしかめる</h1>
+  <p class="lead">年長児向けの学習ゲームの試作集です。画面でお話を見て、実物で確かめ、最後にみんなで考えます。1回およそ10分、先生が大きな画面に映して進めます。</p>
+  <div class="tools"><a href="print/index.html">いんさつ する どうぐ</a></div>
+
+  <h2>おはなし（12回）</h2>
+  <ul class="grid" id="grid"></ul>
+
+  <h2>先生へ</h2>
+  <div class="note">
+    <p>どの回も同じ流れです。</p>
+    <ul>
+      <li><b>おはなし</b>：カラスさんが、うわさを持ってきます。</li>
+      <li><b>たしかめよう</b>：画面で確かめたあと、「みんなで やって みよう」の画面で止めて、実物で体験します。</li>
+      <li><b>かんがえよう</b>：正解のない問いで終えます。答えを1つにまとめないでください。</li>
+      <li><b>ほんとうの せかい</b>：お話を、本来の内容につなげます。</li>
+    </ul>
+    <p>各回の右上にある「先生へ」に、ねらい、用意するもの、やり方、実際との違い、出典をまとめています。</p>
+    <p>これは試作です。「ほんとうの せかい」の内容は、公的機関の資料との照合が済んでいない回があります。園で使う前に、各回の「出典について」をご確認ください。</p>
+  </div>
+</div>
+<script>
+const C = { お金: '#f6b81a', 環境: '#3a9d6e', 食べもの: '#e58a2e', 情報: '#1f5fa8', スマホ: '#8e44ad', なかよく: '#e4572e' };
+const EPS = [
+  ['kabu', 'お金', 'くまさんの パンやさんと おうえんカード', '「かぶ」って なあに？ おみせを おうえん すると、コインは どう なる？'],
+  ['tameru', 'お金', 'いま つかう？ ためる？', '「いまだけ！」と いわれたら、どう する？'],
+  ['sakana', '環境', 'さかなは どこへ いったの？', 'さかなが たかく なった わけを、うみで たしかめる。'],
+  ['gomi', '環境', 'ごみは どこへ いくの？', 'ごみばこに いれたら、ごみは きえる？'],
+  ['yasai', '食べもの', 'やさいは どうして たかいの？', 'にんじんの ねだんと、てんきの かんけい。'],
+  ['kyuri', '食べもの', 'まがった きゅうりは どこへ いくの？', 'かたちが ちがうと、あじも ちがう？'],
+  ['dengon', '情報', 'うわさは どうして かわるの？', '「みんなが いってる」は、ほんとう？'],
+  ['shashin', '情報', 'この しゃしんは ほんとう？', 'いちぶ だけ みると、どう みえる？'],
+  ['ichiban', '情報', '「いちばん」って だれが きめたの？', '「にほんいち おいしい」と かいて あったら？'],
+  ['himitsu', 'スマホ', 'みせた ものは けせる？', 'いちど みせた ものは、なかった ことに できる？'],
+  ['douga', 'スマホ', 'どうがは どうして やめられないの？', '「あと ひとつ だけ」で、おわれる？'],
+  ['tsumiki', 'なかよく', 'どうして けんかに なるの？', 'たりない つみきと、うわさ。どう する？']
+];
+document.getElementById('grid').innerHTML = EPS.map(([dir, f, t, d]) => `<li><a href="${dir}/index.html" style="--c:${C[f]}"><span class="f">${f}</span><span class="t">${t}</span><span class="d">${d}</span></a></li>`).join('');
+</script>
+</body></html>

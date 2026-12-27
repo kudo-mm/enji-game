@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>このしゃしんはほんとう？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+/* だいどころの ぜんたいの え。しゃしんは、この えの いちぶを きりとって みせる。 */
+const kitchen = () => `<rect width="800" height="400" fill="#f7e7c6"/><rect x="0" y="300" width="800" height="100" fill="#b98a5a"/>
+  ${txt(400, 56, 'カレーパンの ひ', 34)}
+  ${rabbit(120, 190, .7)}${fox(690, 190, .7)}
+  ${bear(400, 170, .9, 'cry')}
+  <g class="cut"><rect x="300" y="318" width="200" height="50" rx="10" fill="#e8c9a0"/></g>${onion(370, 322, .8)}${onion(440, 326, .7)}
+  <path d="M500 300 l60 -34" stroke="#8793a6" stroke-width="12" stroke-linecap="round"/><path d="M560 266 l26 -15" stroke="#8a4b2a" stroke-width="14" stroke-linecap="round"/>
+  ${bread(130, 340, 1.1)}${bread(660, 345, 1.1)}`;
+const CROP = [[310, 95, 180, 150], [215, 125, 370, 245], [0, 0, 800, 400]];
+const SIZE = [[276, 230], [468, 310], [712, 356]];
+function photo(z){
+  const [cx, cy, cw, ch] = CROP[z], [w, h] = SIZE[z], x = 400 - w / 2, y = 200 - h / 2;
+  return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true"><rect width="800" height="400" rx="22" fill="#e8e2f3"/>
+    <g class="cut"><rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" rx="6" fill="${PAPER}"/></g>
+    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${cx} ${cy} ${cw} ${ch}" preserveAspectRatio="xMidYMid slice">${kitchen()}</svg></svg>`;
+}
+const mini = (x, y, s) => `<g transform="translate(${x},${y}) scale(${s})"><rect x="-102" y="-87" width="204" height="174" rx="6" fill="${PAPER}"/><svg x="-90" y="-75" width="180" height="150" viewBox="310 95 180 150" preserveAspectRatio="xMidYMid slice">${kitchen()}</svg></g>`;
+EP.start({
+  newState: () => ({ z: 0, guess: '' }),
+  debugStates: [['look', { z: 1 }], ['look', { z: 2 }]],
+  scenes: {
+    title: () => frame(crow(200, 250, 1.1) + `<g class="cut">${mini(540, 190, 1.2)}</g>`),
+    s1: () => photo(0),
+    rumor: () => frame(crow(160, 260, 1) + `<g class="cut">${mini(360, 250, .7)}</g>` + bubble(570, 100, 420, 110, 'くまさんが ないてる！', 34)),
+    q: () => frame(`<g class="cut">${mini(230, 200, 1.1)}</g>` + bigQ(580)),
+    look: g => photo(g.z),
+    found: () => frame(bear(200, 200, .9) + onion(430, 290, 1.5) + onion(530, 300, 1.2) + crow(690, 300, .6, 'shy')),
+    try: () => scTry(`<rect x="140" y="140" width="240" height="170" rx="10" fill="#dff1f7"/>` + dog(260, 215, .5) + `<path d="M130 130 h260 v190 h-260z M235 190 h60 v60 h-60z" fill="${INK}" fill-rule="evenodd" opacity=".85"/>` + arrow(410, 225, 480, 225) + `<rect x="500" y="140" width="240" height="170" rx="10" fill="#dff1f7"/>` + dog(620, 215, .5)),
+    think: () => frame(`<g class="cut">${mini(230, 200, 1.1)}</g>` + bigQ(580)),
+    real1: () => panel(G(250, 200, .9, `<rect x="-70" y="-120" width="140" height="240" rx="20" fill="${INK}"/><rect x="-56" y="-100" width="112" height="190" rx="6" fill="#dff1f7"/>`) + mini(250, 195, .5) + txt(560, 180, 'まわりは', 40) + txt(560, 240, 'うつって いない', 40)),
+    real2: () => panel(mini(220, 200, .9) + arrow(340, 200, 440, 200) + txt(600, 190, 'まわりは どう', 36) + txt(600, 245, 'なって いる かな', 36)),
+    end: () => photo(2)
+  },
+  screens: {
+    title: pg(0, 'title', ['1まいの しゃしんを、みんなで よく みて みよう。'], 's1', null, { title: 'この しゃしんは ほんとう？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['カラスさんが、1まいの しゃしんを もって きました。', 'パンやの くまさんが、ないて います。'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['カラスさんは いいました。', '「たいへん！ くまさんが ないてる！ きっと、パンやさんが なくなっちゃうんだ！」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？くまさんは、どうして ないて いるのかな？'], choices: pickTo('guess', 'look', [['かなしい ことが あったと おもう', 'sad'], ['ほかの わけが あると おもう', 'other'], ['わからない', 'u']]).map(c => ({ label: c.label, act: () => { EP.S.g.z = 0; c.act(); } })) }),
+    look: g => {
+      if (g.z === 0) return { ch: 1, scene: 'look', lines: ['しゃしんに うつって いるのは、くまさんの かお だけ です。', 'しゃしんの まわりを、もっと ひろく みて みよう。'], choices: [{ label: 'もっと ひろく みる', act: () => { g.z = 1; render(); } }] };
+      if (g.z === 1) return { ch: 1, scene: 'look', lines: ['てもとに、まないたと ほうちょうが みえました。なにかを きって います。'], choices: [{ label: 'もっと ひろく みる', act: () => { g.z = 2; render(); } }] };
+      return { ch: 1, scene: 'look', lines: ['きって いたのは、たまねぎ でした。まわりでは、ともだちが わらって います。'], next: 'found' };
+    },
+    found: pg(1, 'found', ['くまさんは、カレーパンに いれる たまねぎを きって、なみだが でた だけ でした。', '「かお だけ みて きめて、ごめん」と、カラスさん。'], 'try'),
+    try: pg(1, 'try', ['こんどは、かみの わくで やって みよう。', 'えの いちぶ だけを、わくで みる。なんの えか かんがえる。わくを はずして、ぜんぶを みる。'], 'think1', 'found'),
+    think1: pg(2, 'think', ['？いちぶ だけ みた とき、どう やって たしかめる？'], 'think2', 'try'),
+    think2: pg(2, 'think', ['？しゃしんを とる ひとは、どこを うつすか えらべます。みんな なら、どこを うつす？', NOTE], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['スマホや テレビの しゃしんも、どこかを きりとった もの です。', 'しゃしんの まわりは、うつって いません。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['しゃしんは、あとから かえたり、つくったり する ことも できます。', 'だから、しゃしんを みた ときも、「まわりは どう なって いるのかな」と かんがえて みよう。'], 'end', 'real1'),
+    end: pg(3, 'end', ['びっくり する しゃしんを みたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「写真は一部を切り取ったもので、周りを見ると意味が変わる」ことを体験してもらうための試作です。',
+    aims: ['驚くような写真を見ても、とまる・きく・たしかめる。', '一部だけでは分からないことがあると知る。', '写真は撮る人が切り取る場所を選んでいると知る。'],
+    prep: ['大きな絵や写真（絵本の見開き、園の行事の写真など）', '画用紙に小さな窓を開けた「わく」', 'わくは「いんさつ する どうぐ」のページから印刷できます。'],
+    steps: ['絵の上にわくを置き、窓から一部だけを見せる。', '「何の絵かな」「何をしているところかな」と聞く。', 'わくを外して全体を見せ、予想と比べる。', '園児にわくを持たせ、「どこを見せたら別の話に見えるか」を探してもらう。'],
+    care: ['泣いている顔、怒っている顔など、一部だけだと誤解しやすい絵を選ぶと伝わりやすくなります。', '園児や保護者が写った写真を使う場合は、園の決まりに従ってください。'],
+    map: [['くまさんの かお だけの しゃしん', '切り取られた写真、切り抜き動画'], ['もっと ひろく みる', '前後や周りの状況を確かめること'], ['カラスさんの「パンやさんが なくなっちゃう」', '写真1枚から決めつけた情報']],
+    questions: [['くまさんは どうして ないているのか', 'お話の中で確かめられる問い。答えを示します。'], ['いちぶ だけ みたとき どう たしかめるか', '「周りを見る、人に聞く」を確かめる問い。具体的な行動は園児の言葉で受け止めてください。'], ['みんな なら どこを うつすか', '正解のない問い。答えを1つにまとめないでください。']],
+    diffs: ['写真を加工する、AIで作るといった話は、最後に一言ふれるだけにしています。', '実際には、周りを確かめる手段がない写真も多くあります。その場合どうするかは扱っていません。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。園で使う前に、総務省などが公開している情報リテラシー教材と照らし合わせることを想定しています。',
+    sources: []
+  }
+});
+</script></body></html>

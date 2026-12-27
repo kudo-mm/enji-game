@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いまつかう？ためる？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const DAYS = 3;
+const toys = sticker(-60, 60, 1) + `<g transform="translate(50,52) scale(.42)"><path d="M0 -60 l44 50 l-44 70 l-44 -70z" fill="${RED}"/><path d="M0 -60 v120 M-44 -10 h88" stroke="${PAPER}" stroke-width="5"/></g>`;
+const toyShop = (x, s = 1) => shop(x, 190, s, 'おもちゃや', BLUE, toys);
+const owned = g => { let s = ''; for (let i = 0; i < g.stickers; i++) s += sticker(60 + i * 64, 60, .9); if (g.kite) s += kite(330, 120, .8); return s; };
+const hudOf = g => hudBox('もって いる コイン', coinsHtml(g.coins)) + hudBox('シール', `${g.stickers}まい`) + hudBox('たこ', g.kite ? 'ある' : 'ない');
+function act(g, what){
+  if (what === 'sticker') { g.coins--; g.stickers++; }
+  if (what === 'kite') { g.coins -= 3; g.kite = true; }
+  if (g.day < DAYS) { g.day++; g.coins++; render(); } else go('result');
+}
+EP.start({
+  newState: () => ({ day: 1, coins: 1, stickers: 0, kite: false, guess: '' }),
+  debugStates: [['day', { stickers: 2 }], ['result', { kite: true, coins: 0 }], ['result', { stickers: 1, coins: 2 }]],
+  scenes: {
+    title: () => frame(sun(700, 70) + toyShop(540) + fox(180, 215, .85) + coin(330, 330, 24)),
+    s1: () => frame(toyShop(560, .95) + fox(160, 215, .85) + sticker(330, 150, 1.2) + tag(345, 220, 1) + G(330, 300, .5, `<path d="M0 -60 l44 50 l-44 70 l-44 -70z" fill="${RED}"/>`) + tag(420, 330, 3)),
+    rumor: () => scRumor('いまだけ！ なくなるよ！'),
+    q: () => scQ(),
+    qa: () => frame(rabbit(210, 200, .95) + bubble(550, 105, 460, 110, 'あしたも あるよ', 36)),
+    day: g => frame(toyShop(580, .9) + fox(200, 225, .8) + owned(g)),
+    result: g => frame(sun(700, 70) + fox(220, 215, .9) + owned(g) + (g.coins ? Array.from({ length: g.coins }, (_, i) => coin(470 + i * 56, 320, 24)).join('') : '')),
+    try: () => scTry(coin(180, 220, 30) + coin(250, 220, 30) + coin(320, 220, 30) + sticker(480, 220, 1.5) + kite(640, 200, .8)),
+    think: () => frame(fox(190, 200, .95, 'oh') + coin(400, 320, 26) + bigQ(590)),
+    real1: () => panel(coin(180, 200, 34) + arrow(240, 200, 340, 200) + sticker(410, 200, 1.5) + txt(410, 290, 'すぐ つかう', 28) + coin(520, 170, 22) + coin(560, 200, 22) + coin(520, 230, 22) + arrow(600, 200, 660, 200) + txt(590, 290, 'ためる', 28) + G(710, 190, .5, `<path d="M0 -60 l44 50 l-44 70 l-44 -70z" fill="${RED}"/>`)),
+    real2: () => panel(chips(['いまだけ', 'のこり すこし'], 150, false) + txt(400, 300, 'ほんとう かな？', 44)),
+    end: () => frame(sun(700, 70) + toyShop(560, .9) + fox(180, 225, .8) + rabbit(360, 225, .75) + crow(60, 110, .4))
+  },
+  screens: {
+    title: pg(0, 'title', ['コインの つかいかたを、みんなで かんがえて みよう。'], 's1', null, { title: 'いま つかう？ ためる？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['きつねくんは、おてつだいを すると、まいにち コインを 1まい もらえます。', 'おみせには、シールと たこが あります。シールは コイン1まい。たこは コイン3まい です。'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「シールは いまだけ！ いま かわないと、もう なくなるよ！」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？シールは、ほんとうに いま かわないと なくなるのかな？'], choices: pickTo('guess', 'qa', [['なくなると おもう', 'y'], ['なくならないと おもう', 'n'], ['わからない', 'u']]) }),
+    qa: pg(1, 'qa', ['おみせの うさぎさんに きいて みました。', '「シールは あしたも あるよ。たくさん あるからね」', 'カラスさんは、「いまだけ」と きいた きが した だけ でした。'], () => { const g = EP.S.g; g.day = 1; g.coins = 1; g.stickers = 0; g.kite = false; go('day'); }, null, { nextLabel: 'おみせへ いく' }),
+    day: g => {
+      const ch = [];
+      if (g.coins >= 1) ch.push({ label: 'シールを かう', act: () => act(g, 'sticker') });
+      if (g.coins >= 3 && !g.kite) ch.push({ label: 'たこを かう', act: () => act(g, 'kite') });
+      ch.push({ label: 'つかわずに ためる', act: () => act(g, 'save') });
+      return { ch: 1, scene: 'day', hud: hudOf(g), lines: [`${g.day}にちめ。おてつだいを して、コインを 1まい もらいました。`, '？どう する？'], choices: ch };
+    },
+    result: g => {
+      const L = ['3にちが おわりました。'];
+      if (g.kite) L.push('コインを 3まい ためて、たこを かいました。');
+      if (g.stickers) L.push(`シールを ${g.stickers}まい かいました。`);
+      if (!g.kite && !g.stickers) L.push('なにも かわずに、コインを 3まい ためました。');
+      else if (g.coins) L.push(`コインは ${g.coins}まい のこって います。`);
+      L.push('どの つかいかたも、まちがい では ありません。');
+      return { ch: 1, scene: 'result', hud: hudOf(g), lines: L, choices: [{ label: 'もう いちど やって みる', act: () => { g.day = 1; g.coins = 1; g.stickers = 0; g.kite = false; go('day'); } }, { label: 'つぎへ すすむ', act: () => go('try') }] };
+    },
+    try: pg(1, 'try', ['こんどは、ほんものの コインで おみせやさんごっこを しよう。', 'まいにち コインを 1まい もらう。つかうか、ためるか、じぶんで きめる。'], 'think1'),
+    think1: pg(2, 'think', ['？すぐ つかうのと、ためるの、どっちが いいと おもう？ どうして？', NOTE], 'think2', 'try'),
+    think2: pg(2, 'think', ['？「いまだけ」「のこり すこし」と いわれたら、どう する？'], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['おとなも、おかねを すぐ つかう ときと、ためる ときが あります。', 'おおきな ものを かう ときは、すこしずつ ためます。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['おみせは、「いまだけ」「のこり すこし」と いう ことが あります。', 'ほんとうの ことも、そうで ない ことも あります。いそがされたら、いちど とまって かんがえよう。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「いまだけ」と きいたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「お金はすぐ使うこともためることもでき、急がされたら立ち止まる」ことを体験してもらうための試作です。貯金や投資を勧めるものではありません。',
+    aims: ['「いまだけ」と急がされても、とまる・きく・たしかめる。', '使うとなくなること、ためると大きな物が買えることを知る。', '使い方は自分で決めるものだと知る。'],
+    prep: ['紙のコイン（1人3枚ぶん）', '小さい物（シールなど、コイン1まい）と大きい物（紙のたこなど、コイン3まい）', 'コインは「いんさつ する どうぐ」のページから印刷できます。'],
+    steps: ['3日間、毎日1回行う。1日目にコインを1人1枚配る。', '店役の先生のところで、使うか、ためるかを自分で決める。', '2日目、3日目も同じようにコインを1枚ずつ配る。', '3日目の終わりに、何を持っているかを見せ合う。'],
+    care: ['「ためた子がえらい」という扱いにしないでください。どの使い方も認めます。', '1日で行う場合は、「1にちめ」「2にちめ」と声に出して区切ります。', '終わったらコインは回収します。'],
+    map: [['まいにち コイン1まい', 'おこづかい、収入'], ['シール（すぐ買える）と たこ（ためると買える）', '今の消費と、ためてからの消費'], ['カラスさんの「いまだけ！」', '購入を急がせる売り文句']],
+    questions: [['シールは 今買わないと なくなるのか', 'お話の中で確かめられる問い。答えを示します。'], ['すぐ使うのと ためるの、どちらがいいか', '正解のない問い。答えを1つにまとめないでください。'], ['「いまだけ」と言われたら どうするか', '「とまって考える」を確かめる問い。具体的な行動は園児の言葉で受け止めてください。']],
+    diffs: ['実際には、本当に数や期間が限られている商品もあります。お話では「確かめたら違った」場合を扱っています。', '預ける、ふやす、借りるといった仕組みは扱っていません。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。園で使う前に、J-FLEC（金融経済教育推進機構）や消費者庁が公開している子ども向け教材と照らし合わせることを想定しています。',
+    sources: []
+  }
+});
+</script></body></html>

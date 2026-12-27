@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>どうがはどうしてやめられないの</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const MAX = 4, TCOL = [BLUE, RED, GREEN, '#8e44ad', '#e58a2e'];
+const SKY = ['#d9eef2', '#d9eef2', '#f7c59f', '#e08a6a', '#2b2d42'];
+const tab = n => tablet(470, 190, 1, train(-30, -10, 1.3, TCOL[(n - 1) % 5]) + `<g transform="translate(96,-52)">${train(0, 0, .35, TCOL[n % 5])}</g><g transform="translate(96,0)">${train(0, 0, .35, TCOL[(n + 1) % 5])}</g><g transform="translate(96,52)">${train(0, 0, .35, TCOL[(n + 2) % 5])}</g>` + txt(96, -72, 'つぎ', 14));
+const win = n => `<g class="cut"><rect x="36" y="40" width="130" height="110" rx="8" fill="${SKY[n]}" stroke="#8a4b2a" stroke-width="10"/></g>` + (n < 4 ? `<circle cx="${70 + n * 18}" cy="${70 + n * 16}" r="16" fill="${GOLD}"/>` : `<circle cx="120" cy="80" r="14" fill="${PAPER}"/>${star(70, 110, 7)}${star(140, 125, 6)}`);
+const room = (n, mood) => frame(win(n) + tab(n) + rabbit(160, 260, .7, mood), '#f7e7c6', '#c99a5a');
+EP.start({
+  newState: () => ({ n: 1, guess: '' }),
+  debugStates: [['watch', { n: 2 }], ['watch', { n: 3 }]],
+  scenes: {
+    title: () => room(1, 'happy'),
+    s1: () => room(1, 'happy'),
+    rumor: () => scRumor('あと ひとつ だけ！'),
+    q: () => scQ(),
+    watch: g => room(g.n, 'happy'),
+    dark: () => room(4, 'oh'),
+    stop: g => room(g.n, 'happy'),
+    why: () => panel(train(170, 200, 1.2) + arrow(270, 200, 350, 200) + train(450, 130, .8, RED) + train(450, 200, .8, GREEN) + train(450, 270, .8, '#8e44ad') + arrow(540, 200, 600, 200) + txt(680, 215, '……', 60) + txt(400, 345, 'にた どうがが つぎつぎ ならぶ', 30)),
+    try: () => scTry(book(180, 230, 1.1, BLUE, '') + arrow(250, 230, 320, 230) + book(390, 230, .9, RED, '') + book(470, 230, .9, GREEN, '') + book(550, 230, .9, '#8e44ad', '') + sandglass(680, 230, 1)),
+    think: () => frame(rabbit(190, 200, .95, 'oh') + sandglass(410, 280, .9) + bigQ(600)),
+    real1: () => panel(txt(400, 100, 'おすすめ', 50) + train(200, 230, 1, BLUE) + train(400, 230, 1, RED) + train(600, 230, 1, GREEN) + txt(400, 335, 'じぶん からは おわらない', 30)),
+    real2: () => panel(sandglass(220, 200, 1.4) + txt(540, 170, 'みる まえに', 40) + txt(540, 235, 'きめて おく', 40)),
+    end: () => frame(sun(700, 70) + rabbit(200, 215, .85) + G(430, 300, .5, `<rect x="-150" y="-100" width="300" height="200" rx="18" fill="${INK}"/><rect x="-134" y="-84" width="268" height="168" rx="6" fill="#5c677d"/>`) + crow(660, 300, .65))
+  },
+  screens: {
+    title: pg(0, 'title', ['どうがが おわらない わけを、みんなで たしかめて みよう。'], 's1', null, { title: 'どうがは どうして やめられないの？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['うさぎさんは、タブレットで でんしゃの どうがを 1つ みました。', 'おわると、すぐに つぎの でんしゃの どうがが でて きました。'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「つぎのが いちばん おもしろいよ。あと ひとつ だけ！」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？「あと ひとつ だけ」で、ほんとうに おわれるのかな？'], choices: pickTo('guess', 'watch', [['おわれると おもう', 'y'], ['おわれないと おもう', 'n'], ['わからない', 'u']]).map(c => ({ label: c.label, act: () => { EP.S.g.n = 1; c.act(); } })) }),
+    watch: g => ({ ch: 1, scene: 'watch', hud: hudBox('みた どうが', `${g.n}こ`), lines: [`どうがを ${g.n}こ みました。また、つぎの どうがが でて きました。`, '「あと ひとつ だけ！」と、カラスさん。', '？どう する？'],
+      choices: [{ label: 'あと ひとつ みる', act: () => { g.n++; if (g.n >= MAX) go('dark'); else render(); } }, { label: 'ここで やめる', act: () => go('stop') }] }),
+    dark: pg(1, 'dark', ['きが つくと、そとは まっくら。そとで あそぶ じかんが、なくなって しまいました。', 'どうがは、まだ つづいて います。「あと ひとつ」では、おわりません でした。'], 'why'),
+    stop: g => ({ ch: 1, scene: 'stop', lines: [`うさぎさんは、${g.n}こで やめました。`, 'でも、タブレットには、つぎの どうがが まだ ならんで います。どうがの ほう からは、おわりません。'], next: 'why' }),
+    why: pg(1, 'why', ['タブレットは、みた どうがに にた ものを、つぎつぎ ならべます。たくさん みて もらう ための しくみ です。', 'だから、じぶんで やめないと おわりません。', '「あと ひとつ って なんかいも いって、ごめん」と、カラスさん。'], 'try'),
+    try: pg(1, 'try', ['こんどは、えほんで やって みよう。', 'えほんを 1さつ えらぶ。せんせいが、にた えほんを つぎつぎ ならべる。すなどけいが おちたら、おしまい。'], 'think1', 'why'),
+    think1: pg(2, 'think', ['？やめる ときは、だれが きめる？', NOTE], 'think2', 'try'),
+    think2: pg(2, 'think', ['？どうがを みる まえに、どんな やくそくを する？', NOTE], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['ほんとうの どうがも、みた ものに にた どうがを、「おすすめ」として ならべます。', 'つぎから つぎへと でて くるので、じぶん からは おわりません。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['やめる ときは、じぶんで きめます。', '「なんこ まで」「とけいの はりが ここ まで」と、みる まえに きめて おくと、やめやすく なります。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「あと ひとつ だけ」と きいたら、とまる。かんがえる。じぶんで きめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「動画は自分からは終わらない仕組みになっている」ことを体験してもらうための試作です。動画を見ること自体を悪いとするものではありません。',
+    aims: ['「あと1こだけ」と思ったときに、とまって考える。', '動画は似たものが次々に出てくる仕組みだと知る。', 'やめる時を、見る前に決めておく。'],
+    prep: ['絵本 10冊ほど（乗り物、動物、食べ物など、種類ごとに数冊ずつ）', '砂時計（またはタイマー）'],
+    steps: ['園児が絵本を1冊選ぶ。', '先生が「これが好きなら、これもどうぞ」と、同じ種類の絵本を次々に並べる。', '数冊並べたところで、「気がついたら同じ種類ばかりだね」と確かめる。', 'もう一度、今度は先に砂時計を置き、「砂が落ちたらおしまい」と決めてから行う。'],
+    care: ['家庭での動画の見せ方には触れないでください。保護者への批判と受け取られないよう、「仕組みを知る」ことに絞ります。', '「やめられなかった子が悪い」という扱いにしないでください。やめにくいのは仕組みのためです。'],
+    map: [['つぎの どうがが でて くる', '自動再生、おすすめ（レコメンド）機能'], ['にた どうがを ならべる', '視聴履歴に基づく表示'], ['そとが まっくらに なる', '使いすぎによる時間の喪失'], ['すなどけい', '視聴時間の約束、タイマー']],
+    questions: [['「あと ひとつ だけ」で おわれるのか', 'お話の中で確かめられる問い。答えを示します（途中でやめた場合も、動画の側は終わらないことを示します）。'], ['やめる ときは だれが きめるか', '正解のない問い。答えを1つにまとめないでください。'], ['みる まえの やくそく', '正解のない問い。家庭ごとに違ってよいものとして受け止めてください。']],
+    diffs: ['実際のおすすめは、似た動画だけでなく、多くの人が見ている動画なども表示します。', '見る時間の目安（何分までがよいか）は示していません。家庭や専門機関によって考え方が異なるためです。'],
+    sourceNote: 'この回の「ほんとうの せかい」は、一般的な内容にとどめており、個別の資料との照合はしていません。園で使う前に、こども家庭庁や総務省が公開している乳幼児・保護者向けの啓発資料と照らし合わせることを想定しています。',
+    sources: [{ t: 'こども家庭庁「普及啓発コンテンツ」（照合先の候補）', u: 'https://www.cfa.go.jp/policies/youth-kankyou/internet_use_keihatu' }]
+  }
+});
+</script></body></html>

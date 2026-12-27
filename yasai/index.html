@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>やさいはどうしてたかいの</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css"></head>
+<body><script src="../shared/engine.js"></script><script>
+const goods = carrot(-70, 64, .7) + carrot(0, 64, .7) + carrot(70, 64, .7);
+const yaoya = (x, s = 1) => shop(x, 190, s, 'やおや', GREEN, goods);
+const W = { good: { n: 6, p: 1 }, rain: { n: 2, p: 3 }, dry: { n: 2, p: 3 } };
+EP.start({
+  newState: () => ({ w: null, guess: '' }),
+  debugStates: [['field', { w: 'good' }], ['field', { w: 'rain' }], ['field', { w: 'dry' }]],
+  scenes: {
+    title: () => frame(sun(700, 70) + yaoya(520) + rabbit(180, 215, .85)),
+    s1: () => frame(yaoya(540) + tag(320, 120, 3) + rabbit(150, 215, .85, 'oh')),
+    rumor: () => scRumor('いじわるで たかく してる！', 34),
+    q: () => scQ(),
+    qa: () => frame(fox(210, 200, .95, 'sad') + bubble(550, 105, 460, 110, 'にんじんが すくないんだ', 34)),
+    field: g => {
+      const w = g.w, d = w ? W[w] : null;
+      let s = w === 'rain' ? rain() : w === 'dry' ? sun(140, 90, 60) : w === 'good' ? sun(120, 80, 34) + `<g class="cut"><ellipse cx="330" cy="70" rx="70" ry="30" fill="${PAPER}"/></g>` : '';
+      s += `<g class="cut"><rect x="50" y="250" width="540" height="110" rx="16" fill="${w === 'dry' ? '#d9b98a' : '#b98a5a'}"/></g>`;
+      if (d) { for (let i = 0; i < d.n; i++) s += carrot(105 + i * 86, 262, .85); s += txt(700, 150, 'ねだん', 30) + tag(705, 200, d.p); }
+      else s += txt(320, 325, '？', 80, 'middle', PAPER);
+      return frame(s, w === 'rain' ? '#cfd9e2' : '#d9eef2');
+    },
+    try: () => scTry(['はれ', 'あめ', 'ひでり'].map((t, i) => `<g class="cut"><rect x="${110 + i * 130}" y="150" width="100" height="140" rx="12" fill="${[GOLD, COLD, WARM][i]}"/></g>` + txt(160 + i * 130, 232, t, 28)).join('') + carrot(560, 230, 1.1) + carrot(630, 230, 1.1) + carrot(700, 230, 1.1)),
+    found: () => frame(yaoya(560, .9) + fox(330, 225, .75) + rabbit(170, 225, .75) + crow(60, 110, .4, 'shy')),
+    think: () => frame(rabbit(190, 200, .95, 'oh') + carrot(420, 290, 1.4) + bigQ(590)),
+    real1: () => panel(sun(150, 120, 30) + `<g class="cut"><ellipse cx="400" cy="110" rx="70" ry="30" fill="#8793a6"/></g><path d="M370 150 l-8 24 M400 150 l-8 24 M430 150 l-8 24" stroke="#4d86b8" stroke-width="6" stroke-linecap="round"/>` + txt(650, 130, 'あつい・さむい', 28) + carrot(330, 290, 1) + carrot(400, 290, 1) + carrot(470, 290, 1)),
+    real2: () => panel(chips(['てんき', 'とれる かず', 'ねだん'])),
+    end: () => frame(sun(700, 70) + yaoya(540, .9) + rabbit(160, 225, .75) + fox(320, 225, .75) + crow(60, 110, .4))
+  },
+  screens: {
+    title: pg(0, 'title', ['にんじんの ねだんの わけを、みんなで たしかめて みよう。'], 's1', null, { title: 'やさいは どうして たかいの？', nextLabel: 'はじめる' }),
+    s1: pg(0, 's1', ['うさぎさんは、カレーを つくります。やおやさんへ、にんじんを かいに いきました。', '「あれ？ せんしゅうは コイン1まい だったのに、きょうは 3まい。どうして たかいの？」'], 'rumor', 'title'),
+    rumor: pg(0, 'rumor', ['そこへ、カラスさんが とんで きました。', '「やおやの きつねさんが、いじわるで たかく してるんだよ！」'], 'q', 's1'),
+    q: () => ({ ch: 1, scene: 'q', lines: ['とまって、かんがえよう。', '？きつねさんは、ほんとうに いじわるで たかく して いるのかな？'], choices: pickTo('guess', 'qa', [['そうだと おもう', 'y'], ['ちがうと おもう', 'n'], ['わからない', 'u']]) }),
+    qa: pg(1, 'qa', ['きつねさんに きいて みました。', '「いじわる じゃ ないよ。はたけから とどく にんじんが、すくないんだ」', 'はたけへ いって、たしかめよう。'], () => { EP.S.g.w = null; go('field'); }, null, { nextLabel: 'はたけへ いく' }),
+    field: g => {
+      if (!g.w) return { ch: 1, scene: 'field', lines: ['にんじんは、はれの ひと あめの ひが ちょうど よく あると、よく そだちます。', '？どんな てんきに して みる？'],
+        choices: [['はれと あめが ちょうど いい', 'good'], ['あめ ばかり', 'rain'], ['はれ ばかり', 'dry']].map(([label, v]) => ({ label, act: () => { g.w = v; render(); } })) };
+      const L = {
+        good: ['はれと あめが、ちょうど よく ありました。にんじんは 6ぽん とれました。', 'たくさん あるので、ねだんは コイン1まい です。'],
+        rain: ['あめ ばかり ふりました。おひさまが たりなくて、にんじんは 2ほん しか とれません でした。', 'すこし しか ないので、ねだんは コイン3まい です。'],
+        dry: ['はれ ばかりで、あめが ふりません でした。みずが たりなくて、にんじんは 2ほん しか とれません でした。', 'すこし しか ないので、ねだんは コイン3まい です。'] }[g.w];
+      return { ch: 1, scene: 'field', lines: L, choices: [{ label: 'ほかの てんきも ためす', act: () => { g.w = null; render(); } }, { label: 'つぎへ すすむ', act: () => go('try') }] };
+    },
+    try: pg(1, 'try', ['こんどは、ほんものの カードで やって みよう。', 'てんきの カードを ひく。はたけの にんじんを かぞえる。ねだんの ふだを つける。'], 'found'),
+    found: pg(1, 'found', ['にんじんが たかかったのは、てんきの せいで、すこし しか とれなかった から でした。', '「いじわる じゃ なかったんだ。きつねさん、ごめんね」と、カラスさん。'], 'think1', 'try'),
+    think1: pg(2, 'think', ['？あめが つづいて やさいが とれなかったら、のうかさんは どう する？', NOTE], 'think2', 'found'),
+    think2: pg(2, 'think', ['？にんじんが たかい ひ、うさぎさんの カレーは どう する？', 'ほかの やさいを つかう？ すこし だけ かう？ べつの ひに する？', NOTE], 'real1', 'think1'),
+    real1: pg(3, 'real1', ['ほんとうの やさいも、てんきで とれる かずが かわります。', 'あめが つづいたり、あつすぎたり、さむすぎたり すると、すこし しか とれません。'], 'real2', 'think2'),
+    real2: pg(3, 'real2', ['とれる かずが すくないと、ねだんは あがります。たくさん とれると、さがります。', 'だれかの いじわる では なく、てんきが わけの ことも あるのです。'], 'end', 'real1'),
+    end: pg(3, 'end', ['「だれかの せいだ」と きいたら、とまる。きく。たしかめる。'], () => EP.reset(), 'real2', { title: 'おしまい', nextLabel: 'さいしょに もどる' })
+  },
+  guide: {
+    intro: '年長児に、「野菜の値段は天気でとれる量が変わることで動く」ことを体験してもらうための試作です。',
+    aims: ['「だれかのせいだ」と聞いても、とまる・きく・たしかめる。', '天気によって野菜のとれる量が変わると知る。', '少ないと値段が上がり、多いと下がると知る。'],
+    prep: ['天気カード（はれと あめが ちょうど いい、あめ ばかり、はれ ばかり）', '紙のにんじん 6本、畑に見立てた茶色の紙', '値札（コイン1まい、コイン3まい）', '道具は「いんさつ する どうぐ」のページから印刷できます。'],
+    steps: ['畑の紙を前に置き、園児が天気カードを1枚引く。', 'カードに書かれた本数のにんじんを畑に並べ、みんなで数える。', '多ければコイン1まい、少なければコイン3まいの値札を付ける。', '引く子を替えて数回くり返す。'],
+    care: ['カードを引く前に「どうなると思う？」と聞くと、予想してから確かめる流れになります。'],
+    map: [['天気で にんじんの数が変わる', '天候による収穫量の変動'], ['少ないとコイン3まい', '出回る量が減ると価格が上がること'], ['カラスさんの「いじわるで たかく してる」', '原因を確かめずに誰かのせいにする情報']],
+    questions: [['きつねさんは いじわるで高くしているのか', 'お話の中で確かめられる問い。答えを示します。'], ['のうかさんは どうするか', '正解のない問い。答えを1つにまとめないでください。'], ['カレーは どうするか', '正解のない問い。出た意見をそのまま受け止めてください。']],
+    diffs: ['実際の値段は、天気のほかにも、運ぶ費用や買う人の多さなど、さまざまな事情で変わります。', '実際には、とれすぎて値段が下がり、農家が困ることもあります。', 'お話の中の本数とコインの枚数は作り話の数です。'],
+    sourceNote: '「ほんとうの せかい」の内容は、次の資料の記述に沿っています。作成時は検索で得た要旨をもとにしており、原文との照合はしていません。園で使う前に、原文をご確認ください。',
+    sources: [{ t: '農林水産省「野菜価格安定制度について」（野菜は天候で収穫量が変わりやすく、供給量の増減で価格が大きく動くこと）', u: 'https://www.maff.go.jp/j/seisan/ryutu/yasai/attach/pdf/index-108.pdf' }]
+  }
+});
+</script></body></html>

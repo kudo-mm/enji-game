@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いんさつするどうぐ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 印刷用の道具。1枚の紙（A4）に1種類。画面では紙を縦に並べて見せる。 */
+:root{ color-scheme: light; --ink:#1f2a44; --paper:#fff; --coin:#f6b81a;
+  --display:'Yusei Magic','Zen Maru Gothic','Yu Gothic',sans-serif; --body:'Zen Maru Gothic','Yu Gothic','Meiryo',sans-serif; }
+*{box-sizing:border-box}
+body{margin:0;background:#bfe0e6;color:var(--ink);font-family:var(--body);font-weight:500;line-height:1.7}
+.top{max-width:210mm;margin:0 auto;padding:20px 16px 8px}
+.top h1{font-family:var(--display);font-weight:400;font-size:34px;margin:0}
+.top a,.top button{font:inherit;font-weight:900;color:var(--ink);background:var(--coin);border:none;border-radius:10px;padding:6px 16px;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 #c98a00}
+.top .row{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.sheet{background:var(--paper);width:min(210mm,calc(100% - 32px));margin:16px auto;padding:12mm;box-shadow:0 6px 0 rgba(31,42,68,.18);break-after:page}
+.sheet h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0 0 2mm}
+.sheet p{margin:0 0 5mm;font-size:13px}
+.cut{display:grid;gap:4mm}
+.cut svg{width:100%;height:auto;display:block}
+.c6{grid-template-columns:repeat(6,1fr)} .c4{grid-template-columns:repeat(4,1fr)} .c3{grid-template-columns:repeat(3,1fr)} .c2{grid-template-columns:repeat(2,1fr)}
+svg text{font-family:var(--display);fill:var(--ink)}
+@media print{ body{background:#fff} .top{display:none} .sheet{box-shadow:none;margin:0;width:auto;padding:8mm} @page{size:A4;margin:8mm} }
+</style></head>
+<body>
+<div class="top">
+  <h1>いんさつ する どうぐ</h1>
+  <p>実物で体験するときに使う道具です。厚めの紙に印刷し、点線で切り取ってください。必要なページだけ印刷することもできます。</p>
+  <div class="row"><button type="button" id="doPrint">このページを印刷する</button><a href="../index.html">もくじへ もどる</a></div>
+</div>
+<div id="sheets"></div>
+<script>
+const INK = '#1f2a44', GOLD = '#f6b81a';
+const dash = (w, h, r = 8) => `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${r}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+const coin = () => `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="${INK}" stroke-width="1.5" stroke-dasharray="5 5"/><circle cx="50" cy="50" r="40" fill="${GOLD}" stroke="#c98a00" stroke-width="7"/><circle cx="50" cy="50" r="18" fill="none" stroke="#c98a00" stroke-width="5"/></svg>`;
+const cardSvg = (bg, lines, big = '', sub = '') => `<svg viewBox="0 0 200 260">${dash(200, 260, 14)}<rect x="12" y="12" width="176" height="236" rx="12" fill="${bg}"/>${big ? `<text x="100" y="100" text-anchor="middle" font-size="64">${big}</text>` : ''}${lines.map((t, i) => `<text x="100" y="${(big ? 150 : 110) + i * 30}" text-anchor="middle" font-size="17">${t}</text>`).join('')}${sub ? `<text x="100" y="232" text-anchor="middle" font-size="17">${sub}</text>` : ''}</svg>`;
+const bread = `<ellipse cx="100" cy="95" rx="50" ry="32" fill="#d9963a"/><path d="M78 80 l10 26 M98 77 l10 30 M118 80 l10 26" stroke="#fbe2ad" stroke-width="6" stroke-linecap="round"/>`;
+const ouen = () => `<svg viewBox="0 0 200 260">${dash(200, 260, 14)}<rect x="12" y="12" width="176" height="236" rx="12" fill="#3a9d6e"/>${bread}<text x="100" y="180" text-anchor="middle" font-size="24" style="fill:#fffaf0">おうえん</text><text x="100" y="212" text-anchor="middle" font-size="24" style="fill:#fffaf0">カード</text></svg>`;
+const carrot = () => `<svg viewBox="0 0 100 200">${dash(100, 200, 10)}<path d="M50 60 l-20 -34 M50 60 v-42 M50 60 l20 -34" stroke="#3a9d6e" stroke-width="10" stroke-linecap="round"/><path d="M26 60 q24 -14 48 0 l-16 108 q-8 14 -16 0z" fill="#f08a24"/></svg>`;
+const priceTag = n => `<svg viewBox="0 0 260 110">${dash(260, 110, 10)}<text x="20" y="44" font-size="22">ねだん</text>${Array.from({ length: n }, (_, i) => `<circle cx="${50 + i * 62}" cy="76" r="20" fill="${GOLD}" stroke="#c98a00" stroke-width="5"/>`).join('')}<text x="240" y="84" text-anchor="end" font-size="22">${n}まい</text></svg>`;
+const frameSvg = () => `<svg viewBox="0 0 400 300">${dash(400, 300, 6)}<rect x="10" y="10" width="380" height="280" fill="#1f2a44"/><rect x="150" y="100" width="100" height="100" fill="#fff" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/><text x="200" y="158" text-anchor="middle" font-size="18">ここを きりぬく</text></svg>`;
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const sheet = (title, note, cls, inner) => `<section class="sheet"><h2>${title}</h2><p>${note}</p><div class="cut ${cls}">${inner}</div></section>`;
+
+document.getElementById('sheets').innerHTML = [
+  sheet('コイン（30まい）', '使う回：おうえんカード、いま つかう？ ためる？、やさいの ねだん。おうえんカードの回は1人6枚、ためるの回は1人3枚です。', 'c6', rep(30, coin)),
+  sheet('おうえんカード（8まい）', '使う回：くまさんの パンやさんと おうえんカード。コイン2まいと交換します。', 'c4', rep(8, ouen)),
+  sheet('できごとカード（6まい）', '使う回：くまさんの パンやさんと おうえんカード。1日に1枚、園児が引きます。「あがる」は値段をコイン1まい上げ、「さがる」は1まい下げます。', 'c3',
+    cardSvg('#f7c59f', ['メロンパンが', 'だいにんき'], '↑', 'ねだんが あがる') + cardSvg('#f7c59f', ['テレビで', 'しょうかい された'], '↑', 'ねだんが あがる') +
+    cardSvg('#a9d3ee', ['あめで', 'おきゃくさんが すくない'], '↓', 'ねだんが さがる') + cardSvg('#a9d3ee', ['オーブンの', 'ちょうしが わるい'], '↓', 'ねだんが さがる') +
+    cardSvg('#e9e4d4', ['いつもどおり'], '→', 'ねだんは おなじ') + cardSvg('#e9e4d4', ['いつもどおり'], '→', 'ねだんは おなじ')),
+  sheet('てんきカード（3まい）', '使う回：やさいは どうして たかいの？ 園児が1枚引き、書かれた本数のにんじんを畑に並べます。', 'c3',
+    cardSvg('#f6d98a', ['はれと あめが', 'ちょうど いい'], '', 'にんじん 6ぽん') + cardSvg('#a9d3ee', ['あめ ばかり'], '', 'にんじん 2ほん') + cardSvg('#f7c59f', ['はれ ばかり'], '', 'にんじん 2ほん')),
+  sheet('にんじん（6ぽん）と ねふだ', '使う回：やさいは どうして たかいの？ にんじんが6本のときはコイン1まい、2本のときはコイン3まいの値札を付けます。', 'c6', rep(6, carrot)) .replace('</div></section>', `</div><div class="cut c2" style="margin-top:6mm">${priceTag(1)}${priceTag(3)}</div></section>`),
+  sheet('しゃしんの わく（2まい）', '使う回：この しゃしんは ほんとう？ 白い四角を切り抜き、絵本や写真の上に置いて、一部だけを見せます。', 'c2', rep(2, frameSvg))
+].join('');
+document.getElementById('doPrint').addEventListener('click', () => { try { window.print(); } catch (e) {} });
+</script>
+</body></html>
