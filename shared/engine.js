@@ -222,6 +222,28 @@ EP.start = function(cfg){
     } catch (e) { msg = 'SELFTEST NG ' + e.message; }
     document.title = msg; document.body.setAttribute('data-selftest', msg);
   }
+  /* 動作確認用：アドレスの末尾に #fit を付けると、すべての画面が窓の中に収まっているかを測る */
+  if (location.hash === '#fit'){
+    const measure = () => {
+      const worst = {}; let minScene = 9999;
+      for (let r = 0; r < 60; r++){
+        EP.S = fresh(); render(); let n = 0;
+        while (n++ < 300){
+          const a = $('acts').getBoundingClientRect(), bs = [...document.querySelectorAll('.acts .btn, .bar button, .bar a')].map(b => b.getBoundingClientRect());
+          const over = Math.max(a.bottom - innerHeight, document.querySelector('.stage').scrollHeight - document.querySelector('.stage').clientHeight, ...bs.map(b => b.right - innerWidth), ...bs.map(b => -b.left));
+          if (over > 1) worst[EP.S.screen] = Math.max(worst[EP.S.screen] || 0, Math.round(over));
+          minScene = Math.min(minScene, Math.round($('scene').getBoundingClientRect().height));
+          if (EP.S.screen === 'end') break;
+          const c = EP.current;
+          if (c.choices) c.choices[Math.floor(Math.random() * c.choices.length)].act(); else run(c.next);
+        }
+      }
+      const ks = Object.keys(worst);
+      document.title = (ks.length ? 'FIT NG ' + ks.map(k => k + ':' + worst[k]).join(',') : 'FIT OK') + ' scene>=' + minScene;
+    };
+    let done = false; const once = () => { if (!done) { done = true; try { measure(); } catch (e) { document.title = 'FIT ERR ' + e.message; } } };
+    setTimeout(once, 2500); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(once, 100));
+  }
 };
 
 /* ---------- 追加の絵の部品 ---------- */
