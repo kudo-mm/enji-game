@@ -147,10 +147,10 @@ dialog .close{position:sticky;top:0;float:right;background:var(--ink);color:var(
   </ul>
 
   <h3>出典について</h3>
-  <p>「ほんとうの せかい」の内容は、次の資料の記述に沿っています。作成時は検索で得た要旨をもとにしており、原文との一字一句の照合はしていません。園で使う前に、原文をご確認ください。</p>
+  <p>次の資料を2026年12月27日に開き、原文と照らし合わせました。「」内は原文からの引用です。資料は更新されることがあるので、園で使う前に最新の内容をご確認ください。照合の結果、本文を2か所直しました。(1) ぶりについての「あたたかい うみが すきな」は、資料で確認できなかったため削りました。(2) 魚が減ったわけは、資料が「可能性が指摘されています」と書いているため、「かんけい すると かんがえられて います」に改めました。資料では、するめいかの漁場が沖に移ったのは日本海のこととされ、近年大きく減ったわけは資源量の減少とされています。ぶりと水温の関係は「一因として考えられており」という書き方です。</p>
   <ul>
-    <li>水産庁「令和6年度 水産白書」特集 海洋環境の変化による水産業への影響と対応（サンマ・スルメイカの漁場が沖合に移ったこと、北海道でブリの漁獲量が増えたこと）<br><a href="https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html">https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html</a></li>
-    <li>気象庁「海面水温の長期変化傾向（日本近海）」（日本近海の海面水温が長い期間で上がっていること）<br><a href="https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html">https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html</a></li>
+    <li>気象庁「海面水温の長期変化傾向（日本近海）」（令和8年3月5日発表、毎年更新）「日本近海における2025年までの海域平均海面水温（年平均）の上昇率は、100年あたり+1.36℃の割合となっています。」<br><a href="https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html">https://www.data.jma.go.jp/kaiyou/data/shindan/a_1/japan_warm/japan_warm.html</a></li>
+    <li>水産庁「令和6年度 水産白書」特集（1）我が国周辺海域における水産資源及び漁業・養殖業への影響「これらの海洋環境の変化に伴う漁場の沖合化と資源量の減少等により、近年の我が国におけるサンマの漁獲量は大きく減少しました。」「1990年代後半の夏季から秋季の海水温上昇を受け、日本海では漁場が沖合化し」「近年は北海道や太平洋北部・中部での漁獲量が増加しています」「餌となる動物性プランクトンの密度が低いことから成長の悪化や死亡率が増加していることに加え、マイワシ等の競合種の増加、餌の減少等が要因となり、資源量が減少した可能性が指摘されています」<br><a href="https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html">https://www.jfa.maff.go.jp/j/kikaku/wpaper/r06_h/trend/1/t1_f_2_1.html</a></li>
   </ul>
 </dialog>
 
@@ -367,8 +367,8 @@ const SCREENS = {
   think2: { ch: 2, scene: 'think', lines: ['？みた ことの ない あかい さかなが おみせに ならんだら、たべて みる？', '※こたえは ひとつ では ありません。'], prev: 'think1', next: 'real1' },
 
   real1: { ch: 3, scene: 'real1', lines: ['ほんとうの うみでも、にた ことが おきて います。', 'にほんの まわりの うみは、むかし より あたたかく なって います。'], prev: 'think2', next: 'real2' },
-  real2: { ch: 3, scene: 'real2', lines: ['さんまや するめいかは、とれる ばしょが とおく なって、とれにくく なりました。', 'あたたかい うみが すきな ぶりは、きたの うみでも たくさん とれる ように なりました。'], prev: 'real1', next: 'real3' },
-  real3: { ch: 3, scene: 'real3', lines: ['でも、さかなが とれない わけは、ひとつ では ありません。', 'うみの ながれが かわった こと、さかなの えさが へった こと なども かんけい します。うみが あたたかく なったのは、わけの ひとつ です。'], prev: 'real2', next: 'end' },
+  real2: { ch: 3, scene: 'real2', lines: ['さんまや するめいかは、とれる ばしょが とおく なって、とれにくく なりました。', 'ぶりは、きたの うみでも たくさん とれる ように なりました。'], prev: 'real1', next: 'real3' },
+  real3: { ch: 3, scene: 'real3', lines: ['でも、さかなが とれない わけは、ひとつ では ありません。', 'うみの ながれが かわった こと、さかなの えさが へった こと なども かんけい すると かんがえられて います。うみが あたたかく なったのは、わけの ひとつ です。'], prev: 'real2', next: 'end' },
   end: { ch: 3, scene: 'end', title: 'おしまい', lines: ['「ぜんぶ」「ぜったい」と きいたら、とまる。きく。たしかめる。'], prev: 'real3', next: () => { S = { screen: 'title', g: newGame() }; render(); }, nextLabel: 'さいしょに もどる' }
 };
 

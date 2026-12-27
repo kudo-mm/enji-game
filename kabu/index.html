@@ -153,7 +153,13 @@ dialog .close{position:sticky;top:0;float:right;background:var(--ink);color:var(
   </ul>
 
   <h3>出典について</h3>
-  <p>この試作の説明は一般的な内容にとどめており、個別の資料との照合はまだ行っていません。園で使う前に、金融庁、J-FLEC（金融経済教育推進機構）、日本証券業協会などが公開している子ども向け教材と照らし合わせ、ここに出典を書き加えることを想定しています。</p>
+  <p>次の資料を2026年12月27日に開き、原文と照らし合わせました。「」内は原文からの引用です。資料は更新されることがあるので、園で使う前に最新の内容をご確認ください。資料が株価の動くわけとして挙げているのは会社の業績や景気などで、お話の中の「にんき」という言葉は資料にはありません。「だれにも わかりません」とそのまま書いた資料はなく、近い原文は「未来の価格を予想するのはなかなか難しい」です。これに合わせ、本文を「たしかな ことは だれにも わかりません」に改めました。日本証券業協会は省庁ではなく業界団体です。</p>
+  <ul>
+    <li>J-FLEC（金融経済教育推進機構）「【標準講義資料_中学生向け】大人になる前に知っておきたいお金の話」（2026年10月版）「『株式』とは、お金を出して応援してくれた投資家に対して、会社が証明として発行するものです。」「「絶対に儲かる」商品はありません。」<br><a href="https://j-flec.go.jp/wpimages/uploads/standard_juniorhighschool_202610.pdf">https://j-flec.go.jp/wpimages/uploads/standard_juniorhighschool_202610.pdf</a></li>
+    <li>日本証券業協会「金融・証券学習テキスト 株式会社制度と証券市場のしくみ」（2023年3月 第14版）「株価を動かす基本的な要因は、その会社の業績（特に利益）ですが、そのほかにも景気、金利、外国為替相場、政治、国際情勢、天候・自然災害などさまざまな影響によって、日々動いています。」「投資家は、買ったときよりも高い値段で売ることで利益を得たり、逆に買ったときよりも安い値段で売ることで損失を被ったりします。」<br><a href="https://www.jsda.or.jp/edu/curriculum/files/kiiro202303.pdf">https://www.jsda.or.jp/edu/curriculum/files/kiiro202303.pdf</a></li>
+    <li>J-FLEC掲載「投資の時間」LESSON5「金融商品の価格は常に変動しており、未来の価格を予想するのはなかなか難しいものです。」<br><a href="https://www.j-flec.go.jp/links/jikan/lesson5/">https://www.j-flec.go.jp/links/jikan/lesson5/</a></li>
+    <li>金融庁「詐欺的な投資勧誘等にご注意ください！」（令和8年6月24日更新）「上場確実ですので、必ず儲かります！　元本も保証します！」などの勧誘は「詐欺的商法の可能性が高いため、取引を見合わせることをおすすめします。」<br><a href="https://www.fsa.go.jp/ordinary/chuui/attention.html">https://www.fsa.go.jp/ordinary/chuui/attention.html</a></li>
+  </ul>
 </dialog>
 
 <script>
@@ -353,7 +359,7 @@ const SCREENS = {
 
   real1: { ch: 3, scene: 'real1', lines: ['おとなの せかいにも、おうえんカードと にた ものが あります。', 'なまえは「かぶ」と いいます。'], prev: 'think2', next: 'real2' },
   real2: { ch: 3, scene: 'real2', lines: ['パンやさんの かわりに、「かいしゃ」を おうえん します。', 'かいしゃに おかねを だした しるしが、「かぶ」です。'], prev: 'real1', next: 'real3' },
-  real3: { ch: 3, scene: 'real3', lines: ['かぶの ねだんも、まいにち あがったり さがったり します。', 'あしたの ねだんは、だれにも わかりません。'], prev: 'real2', next: 'end' },
+  real3: { ch: 3, scene: 'real3', lines: ['かぶの ねだんも、まいにち あがったり さがったり します。', 'あしたの ねだんが どう なるか、たしかな ことは だれにも わかりません。'], prev: 'real2', next: 'end' },
   end: { ch: 3, scene: 'end', title: 'おしまい', lines: ['「ぜったい ふえるよ」と いわれたら、とまる。きく。たしかめる。'], prev: 'real3', next: () => { S = { screen: 'title', g: newGame() }; render(); }, nextLabel: 'さいしょに もどる' }
 };
 
